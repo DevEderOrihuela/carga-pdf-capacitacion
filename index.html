@@ -1,765 +1,3043 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Gestión Documental — DIGITALIZACIÓN ED2026</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema de Gestión Documental PDF — Capacitación</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     :root {
       --primary: #0f4c81;
       --primary-dark: #0a355c;
       --accent: #2563eb;
       --bg: #eef2f6;
-      --card: #ffffff;
-      --border: #cbd5e1;
+      --surface: #ffffff;
       --text: #0f172a;
       --muted: #64748b;
+      --border: #cbd5e1;
+      --radius: 12px;
     }
-    * { box-sizing: border-box; font-family: 'Segoe UI', Roboto, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
     .navbar {
-      background: var(--primary); color: #fff; padding: 10px 22px;
-      display: flex; justify-content: space-between; align-items: center;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+      color: #fff;
+      padding: 12px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 12px rgba(15, 76, 129, 0.22);
     }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .badge-pdf {
-      background: #285f8f; border: 1px solid #7aa3c7; border-radius: 6px;
-      padding: 6px 9px; font-weight: 700; font-size: 13px;
+
+    .nav-brand { display: flex; align-items: center; gap: 14px; }
+
+    .brand-icon {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      font-weight: 800;
+      font-size: 0.85rem;
+      padding: 8px 11px;
+      border-radius: 8px;
     }
-    .nav-actions { display: flex; align-items: center; gap: 12px; }
-    .btn-drive {
-      background: #eff6ff; color: var(--primary-dark); border: 1px solid #bfdbfe;
-      padding: 6px 12px; border-radius: 6px; text-decoration: none;
-      font-size: 12.5px; font-weight: 600;
+
+    .brand-title { display: block; font-weight: 700; font-size: 1.05rem; }
+    .brand-sub { display: block; font-size: 0.78rem; opacity: 0.85; }
+
+    .user-badge { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: flex-end; }
+    .user-info { text-align: right; line-height: 1.35; }
+    .user-info strong { display: block; font-size: 0.9rem; }
+    .user-info small { font-size: 0.76rem; opacity: 0.9; }
+    .role-pill {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      padding: 1px 8px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      margin-left: 6px;
     }
-    .btn-salir {
-      background: #285f8f; color: #fff; border: 1px solid #94b8d7;
-      padding: 6px 12px; border-radius: 6px; cursor: pointer; font-weight: 600;
+
+    .btn-drive-view {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #eff6ff;
+      color: var(--primary-dark);
+      border: 1px solid #bfdbfe;
+      padding: 7px 13px;
+      border-radius: 7px;
+      font-weight: 700;
+      font-size: 0.82rem;
+      text-decoration: none;
+      transition: background 0.15s;
     }
-    .container { max-width: 1440px; margin: 16px auto; padding: 0 18px; }
-    .tabs {
-      display: inline-flex; background: #dfe6ee; padding: 4px; border-radius: 8px;
-      gap: 4px; margin-bottom: 14px; flex-wrap: wrap;
+    .btn-drive-view:hover { background: #dbeafe; }
+
+    .btn-outline {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.5);
+      padding: 7px 14px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.84rem;
     }
+    .btn-outline:hover { background: rgba(255, 255, 255, 0.22); }
+
+    .auth-wrapper {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 24px 16px;
+    }
+
+    .auth-card { width: 100%; max-width: 420px; }
+
+    .main-wrapper {
+      width: 100%;
+      max-width: 1850px;
+      margin: 0 auto;
+      padding: 16px 24px 28px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .top-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .tabs-bar {
+      display: flex;
+      gap: 6px;
+      background: #dfe6ee;
+      padding: 5px;
+      border-radius: 10px;
+      flex-wrap: wrap;
+    }
+
     .tab-btn {
-      border: none; background: transparent; padding: 8px 15px; border-radius: 6px;
-      cursor: pointer; font-weight: 600; color: #475569; font-size: 13.5px;
+      background: transparent;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 7px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #475569;
+      cursor: pointer;
+      transition: all 0.2s;
     }
-    .tab-btn.active { background: #fff; color: var(--primary-dark); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+
+    .tab-btn.active {
+      background: #fff;
+      color: var(--primary-dark);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+
     .card {
-      background: var(--card); border-radius: 10px; padding: 20px;
-      border: 1px solid #e2e8f0; box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 24px 28px;
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+      border: 1px solid #e2e8f0;
     }
-    .grid-2 { display: grid; grid-template-columns: 1.55fr 1fr; gap: 18px; }
-    .form-group { margin-bottom: 13px; }
-    label { display: block; font-size: 12.5px; font-weight: 600; color: #334155; margin-bottom: 5px; }
-    select, input[type="text"], input[type="password"] {
-      width: 100%; padding: 9px 11px; border: 1px solid var(--border);
-      border-radius: 6px; font-size: 13.5px; background: #fff;
+
+    .card-header-flex {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 18px;
     }
-    .row-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+
+    .card-header h2, .card-header-flex h2 { margin: 0 0 4px; font-size: 1.28rem; color: var(--primary-dark); }
+    .card-header p, .card-header-flex p { margin: 0; color: var(--muted); font-size: 0.88rem; }
+
+    .btn-secondary {
+      background: #eff6ff;
+      color: var(--primary);
+      border: 1px solid #bfdbfe;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      text-decoration: none;
+    }
+    .btn-secondary:hover { background: #dbeafe; }
+
+    .btn-excel {
+      background: #166534;
+      color: #fff;
+      border: 1px solid #14532d;
+      padding: 8px 15px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-excel:hover { background: #14532d; }
+
+    /* DASHBOARD */
+    .dash-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .dash-kpi {
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+      border: 1px solid #cbd5e1;
+      border-left: 4px solid var(--primary);
+      border-radius: 10px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .dash-kpi.green { border-left-color: #16a34a; }
+    .dash-kpi.amber { border-left-color: #d97706; }
+    .dash-kpi.blue { border-left-color: #2563eb; }
+
+    .dash-kpi span { font-size: 0.78rem; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+    .dash-kpi strong { font-size: 1.75rem; color: var(--text); }
+    .dash-kpi small { font-size: 0.78rem; color: var(--muted); }
+
+    .dash-charts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .chart-card {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .chart-card.full { grid-column: 1 / -1; }
+    .chart-card h3 { margin: 0 0 4px; font-size: 1rem; color: var(--primary-dark); }
+    .chart-card p { margin: 0 0 14px; font-size: 0.8rem; color: var(--muted); }
+    .chart-box { position: relative; height: 280px; width: 100%; }
+    .chart-box.tall { height: 340px; }
+
+    /* CARGA */
+    .carga-grid {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .admin-box {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 20px;
+    }
+
+    .admin-box h3 { margin: 0 0 4px; font-size: 1rem; color: var(--primary-dark); }
+    .admin-box p { margin: 0 0 14px; font-size: 0.82rem; color: var(--muted); }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .form-row { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; }
+    .form-row-3 { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 14px; }
+    .form-row-4 { display: grid; grid-template-columns: 1.4fr 0.8fr 1.2fr 1fr; gap: 12px; }
+
+    label { font-weight: 600; font-size: 0.85rem; color: #334155; }
+
+    input[type="text"], input[type="password"], input[type="date"], select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.93rem;
+      background: #fff;
+      color: var(--text);
+      font-family: inherit;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+
+    .search-input { background: #f8fafc !important; font-size: 0.88rem !important; margin-bottom: 4px; }
+
     .ruta-box {
-      background: #f0f7ff; border: 1px solid #bae6fd; border-radius: 7px;
-      padding: 10px 13px; margin: 12px 0; font-size: 12.5px; color: #0c4a6e;
+      background: #f0f7ff;
+      border: 1px solid #bae6fd;
+      border-radius: 8px;
+      padding: 11px 14px;
+      margin-bottom: 18px;
+      font-size: 0.84rem;
     }
-    .dropzone {
-      border: 2px dashed #94a3b8; border-radius: 8px; padding: 26px;
-      text-align: center; cursor: pointer; background: #f8fafc; transition: 0.2s;
+
+    .ruta-label { display: block; font-weight: 600; color: #0369a1; margin-bottom: 3px; }
+    .ruta-box code { color: #0c4a6e; font-family: ui-monospace, Consolas, monospace; word-break: break-all; }
+
+    .drop-zone {
+      border: 2px dashed #94a3b8;
+      border-radius: 10px;
+      padding: 34px 20px;
+      text-align: center;
+      background: #f8fafc;
+      cursor: pointer;
+      transition: all 0.2s ease;
     }
-    .dropzone.ready { border-color: #10b981; background: #ecfdf5; }
+
+    .drop-zone:hover, .drop-zone.dragover { border-color: var(--accent); background: #eff6ff; }
+    .drop-zone.has-file { border-color: #10b981; background: #ecfdf5; }
+
+    .drop-icon {
+      width: 48px;
+      height: 48px;
+      margin: 0 auto 10px;
+      background: #dbeafe;
+      color: var(--primary);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.9rem;
+    }
+
+    .drop-title { margin: 0 0 4px; font-size: 0.96rem; font-weight: 500; }
+    .link-text { color: var(--accent); text-decoration: underline; font-weight: 600; }
+    .drop-sub { color: var(--muted); font-size: 0.82rem; }
+
     .btn-primary {
-      background: var(--primary); color: #fff; border: none; padding: 11px 18px;
-      border-radius: 7px; font-weight: 600; font-size: 14px; cursor: pointer; width: 100%;
+      width: 100%;
+      padding: 12px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
     }
-    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
-    .btn-sec {
-      background: #eff6ff; color: var(--primary); border: 1px solid #bfdbfe;
-      padding: 7px 12px; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 12.5px;
+    .btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
+    .btn-primary:disabled { opacity: 0.65; cursor: not-allowed; }
+
+    .alert {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 0.87rem;
+      line-height: 1.45;
     }
-    .visor-layout { display: grid; grid-template-columns: 370px 1fr; gap: 14px; height: 74vh; }
-    .tree-panel {
-      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;
-      display: flex; flex-direction: column; overflow: hidden;
+    .alert.info { background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; }
+    .alert.success { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+    .alert.error { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+
+    .historial-card { min-height: 480px; display: flex; flex-direction: column; }
+    .historial-card h3 { margin: 0 0 6px; font-size: 1.08rem; color: var(--primary-dark); }
+    .historial-sub { margin: 0 0 16px; font-size: 0.82rem; color: var(--muted); }
+    .historial-empty {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      border: 1px dashed #cbd5e1;
+      border-radius: 10px;
+      padding: 24px;
+      color: var(--muted);
+      font-size: 0.86rem;
+      background: #f8fafc;
     }
+    .historial-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; max-height: 520px; overflow-y: auto; }
+    .historial-list li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 14px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      gap: 10px;
+    }
+    .historial-list a { color: var(--accent); font-weight: 600; text-decoration: none; white-space: nowrap; }
+
+    /* VISOR */
+    .visor-card { padding: 18px 22px; }
+
+    .visor-filtros {
+      display: grid;
+      grid-template-columns: 1.2fr 1.2fr 1.5fr;
+      gap: 14px;
+      margin-bottom: 14px;
+      background: #f8fafc;
+      padding: 12px 16px;
+      border-radius: 10px;
+      border: 1px solid #e2e8f0;
+    }
+
+    .visor-layout {
+      display: grid;
+      grid-template-columns: 390px 1fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .doc-lista {
+      height: calc(100vh - 250px);
+      min-height: 600px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-right: 6px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    .badge {
+      background: #e2e8f0;
+      color: #334155;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-weight: 600;
+      font-size: 0.72rem;
+    }
+    .badge.blue { background: #dbeafe; color: #1e40af; }
+    .badge.green { background: #dcfce7; color: #166534; }
+    .badge.red { background: #fee2e2; color: #991b1b; }
+
+    /* ÁRBOL JERÁRQUICO DEL VISOR */
     .tree-toolbar {
-      padding: 8px 10px; background: #e2e8f0; display: flex;
-      justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 10px;
+      background: #e2e8f0;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      margin-bottom: 4px;
+      font-size: 0.78rem;
+      color: #1e293b;
+      position: sticky;
+      top: 0;
+      z-index: 4;
     }
-    .tree-body { padding: 8px; overflow-y: auto; flex: 1; font-size: 12.5px; }
-    .tree-node { margin-left: 12px; border-left: 1px dashed #cbd5e1; padding-left: 8px; }
-    .tree-header {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 5px 6px; border-radius: 5px; cursor: pointer; font-weight: 600; color: #1e293b;
+
+    .tree-toolbar-btns { display: flex; gap: 5px; }
+
+    .tree-mini-btn {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      padding: 3px 8px;
+      font-size: 0.73rem;
+      font-weight: 600;
+      color: #1e293b;
+      cursor: pointer;
     }
-    .tree-header:hover { background: #e2e8f0; }
-    .badge-count {
-      background: #1d4ed8; color: #fff; border-radius: 10px;
-      padding: 1px 7px; font-size: 11px;
+    .tree-mini-btn:hover { background: #f1f5f9; }
+
+    .tree-node { user-select: none; }
+
+    .tree-folder-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.81rem;
+      font-weight: 600;
+      color: #1e293b;
+      transition: background 0.12s;
     }
-    .file-item {
-      padding: 7px 9px; margin: 4px 0; border-radius: 6px; background: #fff;
-      border: 1px solid #cbd5e1; cursor: pointer;
+    .tree-folder-row:hover { background: #e2e8f0; }
+
+    .tree-arrow {
+      display: inline-block;
+      width: 14px;
+      font-size: 0.68rem;
+      color: #64748b;
+      transition: transform 0.15s;
+      text-align: center;
+      flex-shrink: 0;
     }
-    .file-item.selected { background: #dbeafe; border-color: var(--primary); }
-    .preview-panel {
-      background: #334155; border-radius: 8px; display: flex; flex-direction: column; overflow: hidden;
+    .tree-node.open > .tree-folder-row .tree-arrow { transform: rotate(90deg); }
+
+    .tree-folder-label {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
-    .preview-bar {
-      background: #1e293b; color: #fff; padding: 8px 12px;
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+
+    .tree-count {
+      background: #1d4ed8;
+      color: #fff;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 1px 8px;
+      border-radius: 999px;
+      flex-shrink: 0;
     }
-    .preview-canvas-wrap { flex: 1; overflow: auto; display: flex; justify-content: center; padding: 14px; }
+
+    .tree-children {
+      display: none;
+      padding-left: 14px;
+      margin-left: 7px;
+      border-left: 1px dashed #94a3b8;
+    }
+    .tree-node.open > .tree-children { display: block; }
+
+    .tree-file-item {
+      padding: 8px 10px;
+      margin: 4px 0;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      background: #fff;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tree-file-item:hover { border-color: var(--accent); background: #f8fafc; }
+    .tree-file-item.selected {
+      border-color: var(--primary);
+      background: #dbeafe;
+      box-shadow: 0 0 0 2px rgba(15, 76, 129, 0.18);
+    }
+    .tree-file-name {
+      font-weight: 600;
+      font-size: 0.79rem;
+      color: var(--text);
+      word-break: break-word;
+      margin-bottom: 3px;
+    }
+    .tree-file-sub {
+      font-size: 0.71rem;
+      color: #475569;
+    }
+
+    .visor-preview-panel {
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      background: #334155;
+      height: calc(100vh - 250px);
+      min-height: 600px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .visor-toolbar {
+      flex: 0 0 auto;
+      height: 46px;
+      background: #1e293b;
+      color: #f8fafc;
+      padding: 0 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid #0f172a;
+    }
+
+    .visor-doc-name {
+      font-weight: 600;
+      font-size: 0.82rem;
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: #e2e8f0;
+    }
+
+    .toolbar-actions {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .tool-btn {
+      background: #334155;
+      color: #fff;
+      border: 1px solid #475569;
+      padding: 5px 9px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      transition: background 0.15s;
+    }
+
+    .tool-btn:hover:not(:disabled) { background: #475569; }
+    .tool-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .tool-btn.primary { background: var(--accent); border-color: #1d4ed8; }
+    .tool-btn.primary:hover:not(:disabled) { background: #1d4ed8; }
+    .tool-btn.danger { background: #b91c1c; border-color: #991b1b; }
+    .tool-btn.danger:hover:not(:disabled) { background: #991b1b; }
+
+    .tool-sep {
+      width: 1px;
+      height: 18px;
+      background: #475569;
+      margin: 0 2px;
+    }
+
+    .zoom-label {
+      font-size: 0.76rem;
+      color: #cbd5e1;
+      min-width: 40px;
+      text-align: center;
+      font-weight: 600;
+    }
+
+    .pdf-canvas-container {
+      flex: 1 1 auto;
+      width: 100%;
+      overflow: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      background: #475569;
+    }
+
+    .pdf-page-canvas {
+      display: block;
+      margin: 0 auto;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
+      background: #fff;
+    }
+
+    .visor-empty {
+      flex: 1 1 auto;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      color: #cbd5e1;
+      padding: 24px;
+      text-align: center;
+      font-size: 0.94rem;
+    }
+
+    /* REPORTES */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .kpi-box {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .kpi-box span { font-size: 0.8rem; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+    .kpi-box strong { font-size: 1.55rem; color: var(--primary-dark); }
+
+    .reporte-filtros {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 14px;
+      margin-bottom: 16px;
+      background: #f8fafc;
+      padding: 12px 16px;
+      border-radius: 10px;
+      border: 1px solid #e2e8f0;
+    }
+
+    .table-scroll-wrapper {
+      width: 100%;
+      max-height: calc(100vh - 340px);
+      min-height: 460px;
+      overflow: auto;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      background: #fff;
+    }
+
+    .report-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.79rem;
+    }
+
+    .report-table th, .report-table td {
+      padding: 7px 10px;
+      border-bottom: 1px solid #cbd5e1;
+      border-right: 1px solid #cbd5e1;
+      text-align: center;
+    }
+
+    .report-table thead tr:nth-child(1) th {
+      position: sticky;
+      top: 0;
+      background: #0f4c81;
+      color: #fff;
+      font-weight: 700;
+      z-index: 3;
+      height: 36px;
+    }
+
+    .report-table thead tr:nth-child(2) th {
+      position: sticky;
+      top: 36px;
+      background: #1d4ed8;
+      color: #fff;
+      font-weight: 600;
+      z-index: 3;
+      height: 30px;
+      font-size: 0.75rem;
+    }
+
+    .report-table thead tr:nth-child(3) th {
+      position: sticky;
+      top: 66px;
+      background: #3b82f6;
+      color: #fff;
+      font-weight: 600;
+      z-index: 3;
+      height: 28px;
+      font-size: 0.72rem;
+      white-space: nowrap;
+    }
+
+    .report-table thead tr:nth-child(4) th {
+      position: sticky;
+      top: 94px;
+      background: #eff6ff;
+      color: #1e3a8a;
+      font-weight: 700;
+      z-index: 3;
+      height: 28px;
+      font-size: 0.72rem;
+      white-space: nowrap;
+    }
+
+    .report-table thead tr:nth-child(1) th:first-child {
+      position: sticky;
+      left: 0;
+      z-index: 5;
+      background: #0a355c;
+      text-align: left;
+      min-width: 240px;
+    }
+
+    .report-table tbody td:first-child {
+      position: sticky;
+      left: 0;
+      background: #f8fafc;
+      font-weight: 600;
+      color: #1e293b;
+      text-align: left;
+      z-index: 2;
+      white-space: nowrap;
+    }
+
+    .report-table tbody tr:hover td { background: #f1f5f9; }
+    .report-table tbody tr:hover td:first-child { background: #e2e8f0; }
+
+    .report-table tfoot td {
+      position: sticky;
+      bottom: 0;
+      background: #e2e8f0;
+      font-weight: 800;
+      color: #0f172a;
+      z-index: 3;
+      border-top: 2px solid #94a3b8;
+    }
+
+    .report-table tfoot td:first-child {
+      position: sticky;
+      left: 0;
+      z-index: 5;
+      background: #cbd5e1;
+      text-align: left;
+    }
+
+    .count-pill {
+      display: inline-block;
+      min-width: 26px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.76rem;
+    }
+
+    .count-zero { background: #f1f5f9; color: #94a3b8; font-weight: 500; }
+    .count-positive { background: #dcfce7; color: #166534; }
+    .count-total { background: #dbeafe; color: #1e40af; }
+
+    /* GESTIÓN DE USUARIOS Y ROLES */
+    .users-grid {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 20px;
+      align-items: start;
+      margin-bottom: 24px;
+    }
+
+    .simple-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+
+    .simple-table th {
+      background: #0f4c81;
+      color: #fff;
+      padding: 10px 12px;
+      text-align: left;
+      font-weight: 600;
+    }
+
+    .simple-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .simple-table tr:hover td { background: #f8fafc; }
+
+    .perm-table th, .perm-table td {
+      text-align: center;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+    }
+    .perm-table th:first-child, .perm-table td:first-child { text-align: left; font-weight: 700; }
+    .perm-table input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; accent-color: var(--primary); }
+
     .hidden { display: none !important; }
-    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-    th, td { border: 1px solid #cbd5e1; padding: 7px 9px; text-align: center; }
-    th { background: var(--primary); color: #fff; }
+
+    @media (max-width: 1120px) {
+      .carga-grid, .visor-layout, .users-grid, .dash-charts-grid { grid-template-columns: 1fr; }
+      .dash-kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .doc-lista, .visor-preview-panel { height: 520px; }
+    }
+
+    @media (max-width: 780px) {
+      .form-row, .form-row-3, .form-row-4, .visor-filtros, .reporte-filtros, .kpi-grid, .dash-kpi-grid, .card-header-flex {
+        grid-template-columns: 1fr;
+        flex-direction: column;
+      }
+      .navbar { flex-direction: column; gap: 10px; text-align: center; }
+      .user-info { text-align: center; }
+    }
   </style>
 </head>
 <body>
 
-<div class="navbar">
-  <div class="brand">
-    <div class="badge-pdf">PDF</div>
-    <div>
-      <div style="font-weight:700;font-size:15px;">Gestión Documental — DIGITALIZACIÓN ED2026</div>
-      <div style="font-size:11.5px;color:#cbd5e1;">Repositorio Centralizado en Google Drive (Carpeta Matriz: DIGITALIZACION)</div>
-    </div>
-  </div>
-  <div id="navUserArea" class="nav-actions hidden">
-    <a id="btnDriveSoloVista" href="#" target="_blank" class="btn-drive">📁 Carpeta DIGITALIZACION (Solo Vista) ↗</a>
-    <div style="text-align:right;font-size:12px;">
-      <div id="lblUserName" style="font-weight:700;"></div>
-      <div id="lblUserScope" style="color:#cbd5e1;font-size:11px;"></div>
-    </div>
-    <button class="btn-salir" onclick="cerrarSesion()">Salir</button>
-  </div>
-</div>
-
-<!-- LOGIN -->
-<div id="viewLogin" class="container" style="max-width:430px;margin-top:55px;">
-  <div class="card">
-    <h2 style="margin:0 0 6px;color:var(--primary-dark);">Iniciar Sesión</h2>
-    <p style="margin:0 0 18px;color:var(--muted);font-size:13px;">Ingrese sus credenciales para acceder al repositorio DIGITALIZACION.</p>
-    <div class="form-group">
-      <label>Usuario</label>
-      <input type="text" id="inpUser" placeholder="Ej. eorihuela" onkeydown="if(event.key==='Enter') iniciarSesion()" />
-    </div>
-    <div class="form-group">
-      <label>Contraseña</label>
-      <input type="password" id="inpPass" placeholder="••••••••" onkeydown="if(event.key==='Enter') iniciarSesion()" />
-    </div>
-    <button id="btnLogin" class="btn-primary" onclick="iniciarSesion()">Ingresar al Sistema</button>
-    <div id="loginMsg" style="color:#b91c1c;font-size:12.5px;margin-top:10px;font-weight:600;"></div>
-  </div>
-</div>
-
-<!-- APP PRINCIPAL -->
-<div id="viewApp" class="container hidden">
-  <div class="tabs">
-    <button class="tab-btn active" id="tabCarga" onclick="switchTab('carga')">Cargar Documentos</button>
-    <button class="tab-btn" id="tabVisor" onclick="switchTab('visor')">Visor de Documentos</button>
-    <button class="tab-btn" id="tabReportes" onclick="switchTab('reportes')">Reportes de Avance</button>
-  </div>
-
-  <!-- MÓDULO CARGA -->
-  <div id="secCarga" class="grid-2">
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-        <h3 style="margin:0;color:var(--primary-dark);">Carga de Documentos Oficiales</h3>
-        <button id="btnNuevoTipo" class="btn-sec hidden" onclick="promptNuevoTipo()">+ Nuevo Tipo Documental</button>
+  <nav class="navbar">
+    <div class="nav-brand">
+      <div class="brand-icon">PDF</div>
+      <div>
+        <span class="brand-title">Gestión Documental — Capacitación</span>
+        <span class="brand-sub">Repositorio Centralizado en Google Drive</span>
       </div>
+    </div>
+    <div id="userBadge" class="user-badge hidden">
+      <!-- BOTÓN CARPETA DRIVE (SOLO VISTA) -->
+      <a id="btnCarpetaDriveVista"
+         href="https://drive.google.com/drive/folders/1R4OrJ3nSTjeiHnt7yHwJrOnBhY8Ct2Vp"
+         target="_blank"
+         rel="noopener noreferrer"
+         class="btn-drive-view"
+         title="Abrir repositorio en Google Drive en modo Solo Lectura">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+        </svg>
+        Carpeta Drive (Solo Vista) ↗
+      </a>
 
-      <div class="form-group">
-        <label>Sede Operativa *</label>
-        <select id="selSede" onchange="actualizarRutaPreview()"></select>
+      <div class="user-info">
+        <strong id="lblNombreUsuario">Usuario</strong>
+        <small id="lblSedeUsuario">Sede</small>
       </div>
+      <button type="button" id="btnCerrarSesion" class="btn-outline">Salir</button>
+    </div>
+  </nav>
 
-      <div class="row-fields">
+  <!-- LOGIN -->
+  <main id="vistaLogin" class="auth-wrapper">
+    <div class="card auth-card">
+      <div class="card-header">
+        <h2>Iniciar Sesión</h2>
+        <p style="margin-bottom:20px">Ingrese sus credenciales asignadas para acceder al sistema.</p>
+      </div>
+      <form id="loginForm">
         <div class="form-group">
-          <label>Tipo de Documento *</label>
-          <select id="selTipo" onchange="onTipoChange()"></select>
+          <label for="loginUsuario">Usuario</label>
+          <input type="text" id="loginUsuario" placeholder="Ej. rsanchez" required autocomplete="username">
         </div>
-
-        <div class="form-group hidden" id="grpNivel">
-          <label>Nivel *</label>
-          <select id="selNivel" onchange="onNivelChange()">
-            <option value="">-- Seleccione Nivel --</option>
-            <option value="NIVEL I">NIVEL I</option>
-            <option value="NIVEL II">NIVEL II</option>
-            <option value="NIVEL III">NIVEL III</option>
-          </select>
+        <div class="form-group">
+          <label for="loginClave">Contraseña</label>
+          <input type="password" id="loginClave" placeholder="••••••••" required autocomplete="current-password">
         </div>
+        <button type="submit" id="btnLogin" class="btn-primary">Ingresar al Sistema</button>
+      </form>
+      <div id="loginMensaje" class="alert hidden"></div>
+    </div>
+  </main>
 
-        <div class="form-group hidden" id="grpEvento">
-          <label id="lblEvento">Inducción / Capacitación *</label>
-          <select id="selEvento" onchange="actualizarRutaPreview()"></select>
-        </div>
+  <!-- PANEL PRINCIPAL -->
+  <main id="vistaApp" class="main-wrapper hidden">
 
-        <div class="form-group hidden" id="grpPerfil">
-          <label>Perfil / Cargo *</label>
-          <select id="selPerfil" onchange="actualizarRutaPreview()"></select>
-        </div>
-      </div>
-
-      <div class="ruta-box">
-        <strong>Carpeta destino en Drive (se guardará con fecha y hora estandarizada):</strong><br/>
-        <span id="lblRutaDrive" style="font-family:monospace;font-size:12px;">DIGITALIZACION / ...</span>
-      </div>
-
-      <div class="dropzone" id="dropZone" onclick="document.getElementById('inpFile').click()">
-        <input type="file" id="inpFile" accept="application/pdf" class="hidden" onchange="onFileSelected(this)" />
-        <div style="font-weight:700;color:var(--primary);margin-bottom:4px;" id="lblFileStatus">
-          Haga clic aquí para seleccionar un archivo PDF
-        </div>
-        <div style="font-size:12px;color:var(--muted);">Solo formato .PDF • Tamaño máximo 15 MB</div>
-      </div>
-
-      <div style="margin-top:14px;">
-        <button id="btnSubir" class="btn-primary" onclick="enviarArchivo(false)">Subir Documento PDF</button>
+    <div class="top-controls">
+      <div class="tabs-bar" id="tabsBar">
+        <button type="button" class="tab-btn hidden" id="tabDashboard">Dashboard</button>
+        <button type="button" class="tab-btn hidden" id="tabCarga">Cargar Documentos</button>
+        <button type="button" class="tab-btn hidden" id="tabVisor">Visor de Documentos</button>
+        <button type="button" class="tab-btn hidden" id="tabReportes">Reportes de Avance</button>
+        <button type="button" class="tab-btn hidden" id="tabUsuarios">Gestión de Usuarios</button>
       </div>
     </div>
 
-    <div class="card">
-      <h3 style="margin:0 0 6px;color:var(--primary-dark);">Archivos enviados en esta sesión</h3>
-      <p style="margin:0 0 12px;font-size:12px;color:var(--muted);">Confirmaciones recientes con enlace directo a Drive.</p>
-      <div id="listaSesion"></div>
-    </div>
-  </div>
-
-  <!-- MÓDULO VISOR -->
-  <div id="secVisor" class="card hidden">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-      <h3 style="margin:0;color:var(--primary-dark);">Visor de Documentos Almacenados (DIGITALIZACION)</h3>
-      <button class="btn-sec" onclick="cargarDocumentos()">Actualizar Árbol</button>
-    </div>
-
-    <div class="row-fields" style="margin-bottom:12px;background:#f8fafc;padding:10px;border-radius:8px;border:1px solid #e2e8f0;">
-      <select id="fltSede" onchange="renderArbolVisor()"></select>
-      <select id="fltTipo" onchange="renderArbolVisor()"></select>
-      <input type="text" id="fltTexto" placeholder="Buscar nivel, inducción, capacitación, perfil o archivo..." oninput="renderArbolVisor()" />
-    </div>
-
-    <div class="visor-layout">
-      <div class="tree-panel">
-        <div class="tree-toolbar">
-          <span id="lblTotalArchivos">0 archivo(s)</span>
+    <!-- MÓDULO: DASHBOARD -->
+    <section id="moduloDashboard" class="hidden">
+      <div class="card">
+        <div class="card-header-flex">
           <div>
-            <button class="btn-sec" style="padding:3px 7px;font-size:11px;" onclick="toggleAllTree(true)">+ Expandir</button>
-            <button class="btn-sec" style="padding:3px 7px;font-size:11px;" onclick="toggleAllTree(false)">- Contraer</button>
+            <h2>Dashboard Ejecutivo de Avance</h2>
+            <p id="dashSubtitulo">Resumen gráfico consolidado de carga documental en tiempo real.</p>
+          </div>
+          <button type="button" id="btnRefrescarDash" class="btn-secondary">Actualizar Indicadores</button>
+        </div>
+
+        <div id="dashEstado" class="alert info hidden">Cargando indicadores gráficos...</div>
+
+        <div class="dash-kpi-grid">
+          <div class="dash-kpi blue">
+            <span>Total Documentos PDF</span>
+            <strong id="dashKpiTotal">0</strong>
+            <small>Archivos válidos en repositorio</small>
+          </div>
+          <div class="dash-kpi green">
+            <span>Sedes con Avance</span>
+            <strong id="dashKpiSedes">0 / 0</strong>
+            <small id="dashKpiPctSedes">0% de cobertura operativa</small>
+          </div>
+          <div class="dash-kpi amber">
+            <span>Sedes Pendientes</span>
+            <strong id="dashKpiPendientes">0</strong>
+            <small>Sin envíos registrados aún</small>
+          </div>
+          <div class="dash-kpi">
+            <span>Promedio por Sede Activa</span>
+            <strong id="dashKpiPromedio">0</strong>
+            <small>Documentos por sede con envío</small>
           </div>
         </div>
-        <div id="treeContainer" class="tree-body"></div>
-      </div>
 
-      <div class="preview-panel">
-        <div class="preview-bar">
-          <span id="lblPreviewTitle" style="font-size:12px;font-weight:600;">Seleccione un archivo del árbol izquierdo</span>
-          <div id="previewControls" class="hidden" style="display:flex;gap:6px;align-items:center;">
-            <button class="btn-sec" onclick="rotarPdf(-90)">↺ Rotar</button>
-            <button class="btn-sec" onclick="rotarPdf(90)">↻ Rotar</button>
-            <button class="btn-sec" onclick="zoomPdf(-0.2)">−</button>
-            <span id="lblZoom" style="font-size:12px;">100%</span>
-            <button class="btn-sec" onclick="zoomPdf(0.2)">+</button>
-            <a id="btnDescargarPdf" href="#" target="_blank" class="btn-sec" style="text-decoration:none;">⬇ Abrir / Descargar</a>
-            <button id="btnEliminarPdf" class="btn-sec" style="background:#b91c1c;color:#fff;border:none;" onclick="eliminarActual()">🗑</button>
+        <div class="dash-charts-grid">
+          <div class="chart-card">
+            <h3>Documentos por Tipo Documental</h3>
+            <p>Distribución total según categoría de archivo.</p>
+            <div class="chart-box">
+              <canvas id="chartTipos"></canvas>
+            </div>
+          </div>
+
+          <div class="chart-card">
+            <h3>Avance en Listas de Asistencia por Nivel</h3>
+            <p>Comparativo entre Nivel I, Nivel II y Nivel III.</p>
+            <div class="chart-box">
+              <canvas id="chartNiveles"></canvas>
+            </div>
+          </div>
+
+          <div class="chart-card full">
+            <h3>Ranking de Archivos Cargados por Usuario</h3>
+            <p>Usuarios con mayor volumen de documentos PDF cargados al repositorio.</p>
+            <div class="chart-box tall">
+              <canvas id="chartUsuarios"></canvas>
+            </div>
           </div>
         </div>
-        <div class="preview-canvas-wrap">
-          <canvas id="pdfCanvas"></canvas>
+      </div>
+    </section>
+
+    <!-- MÓDULO: CARGA DE DOCUMENTOS -->
+    <section id="moduloCarga" class="carga-grid hidden">
+      <div class="card">
+        <div class="card-header-flex">
+          <div>
+            <h2>Carga de Documentos Oficiales</h2>
+            <p>Seleccione la ubicación y adjunte el archivo PDF escaneado (máx. 15 MB).</p>
+          </div>
+          <button type="button" id="btnToggleNuevoTipo" class="btn-secondary hidden">+ Nuevo Tipo Documental</button>
+        </div>
+
+        <div id="panelNuevoTipo" class="admin-box hidden">
+          <h3>Crear Nuevo Tipo Documental</h3>
+          <p>Se creará la carpeta en Drive y automáticamente las 50 subcarpetas de Sedes Operativas.</p>
+          <form id="formNuevoTipo">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="nuevoTipoNombre">Nombre de la Carpeta en Drive *</label>
+                <input type="text" id="nuevoTipoNombre" placeholder="Ej. INFORME DE CAPACITACION" required>
+              </div>
+              <div class="form-group">
+                <label for="nuevoTipoCodigo">Prefijo de Archivo *</label>
+                <input type="text" id="nuevoTipoCodigo" placeholder="Ej. INF_CAP" maxlength="20" required>
+              </div>
+            </div>
+            <button type="submit" id="btnCrearTipo" class="btn-primary">Crear Carpeta y 50 Subcarpetas de Sedes</button>
+          </form>
+          <div id="mensajeNuevoTipo" class="alert hidden"></div>
+        </div>
+
+        <form id="uploadForm">
+          <div class="form-group" id="bloqueSede">
+            <label for="buscarSede">Sede Operativa *</label>
+            <input type="text" id="buscarSede" class="search-input" placeholder="Escriba para filtrar sede (ej. CUSCO, LIMA, PUNO)...">
+            <select id="sede" required></select>
+          </div>
+
+          <div class="form-row-3" id="filaTipoNivel">
+            <div class="form-group">
+              <label for="tipoDocumento">Tipo de Documento *</label>
+              <select id="tipoDocumento" required></select>
+            </div>
+
+            <div class="form-group" id="grupoNivel">
+              <label for="nivel">Nivel *</label>
+              <select id="nivel" required>
+                <option value="NIVEL I">NIVEL I</option>
+                <option value="NIVEL II">NIVEL II</option>
+                <option value="NIVEL III">NIVEL III</option>
+              </select>
+            </div>
+
+            <div class="form-group hidden" id="grupoSubnivel">
+              <label for="subnivel">Perfil / Cargo *</label>
+              <select id="subnivel"></select>
+            </div>
+
+            <div class="form-group" id="grupoFechaAsistencia">
+              <label for="fechaAsistencia">Fecha de Control *</label>
+              <input type="date" id="fechaAsistencia" required>
+            </div>
+          </div>
+
+          <div class="ruta-box">
+            <span class="ruta-label">Carpeta destino en Drive (se guardará con fecha y hora estandarizada):</span>
+            <code id="rutaPreview"></code>
+          </div>
+
+          <div class="form-group">
+            <label>Archivo PDF *</label>
+            <div id="dropZone" class="drop-zone">
+              <input type="file" id="archivo" accept="application/pdf,.pdf" hidden>
+              <div class="drop-icon">PDF</div>
+              <p class="drop-title">Arrastra tu archivo PDF aquí o <span class="link-text">haz clic para examinar</span></p>
+              <small id="fileInfo" class="drop-sub">Solo formato .PDF • Tamaño máximo 15 MB</small>
+            </div>
+          </div>
+
+          <button type="submit" id="btnSubir" class="btn-primary">Subir Documento PDF</button>
+        </form>
+
+        <div id="mensaje" class="alert hidden"></div>
+      </div>
+
+      <div class="card historial-card">
+        <h3>Archivos enviados en esta sesión</h3>
+        <p class="historial-sub">Confirmaciones recientes con enlace directo a Google Drive.</p>
+        <div id="historialVacio" class="historial-empty">
+          Aún no se han cargado archivos en esta sesión.<br>Los documentos subidos aparecerán aquí.
+        </div>
+        <ul id="listaHistorial" class="historial-list hidden"></ul>
+      </div>
+    </section>
+
+    <!-- MÓDULO: VISOR DE DOCUMENTOS -->
+    <section id="moduloVisor" class="hidden">
+      <div class="card visor-card">
+        <div class="card-header-flex">
+          <div>
+            <h2>Visor de Documentos Almacenados</h2>
+            <p>Navegue por las carpetas jerárquicas o utilice los filtros para abrir, rotar, imprimir o descargar archivos.</p>
+          </div>
+          <button type="button" id="btnRefrescarVisor" class="btn-secondary">Actualizar Lista</button>
+        </div>
+
+        <div class="visor-filtros">
+          <div>
+            <label for="filtroVisorSede">Filtrar por Sede</label>
+            <select id="filtroVisorSede"><option value="">Todas las sedes</option></select>
+          </div>
+          <div>
+            <label for="filtroVisorTipo">Filtrar por Tipo</label>
+            <select id="filtroVisorTipo"><option value="">Todos los tipos</option></select>
+          </div>
+          <div>
+            <label for="filtroVisorTexto">Buscar archivo / nivel / perfil / fecha</label>
+            <input type="text" id="filtroVisorTexto" placeholder="Ej. SLE, CTL, APLICADOR, 25-08-2026...">
+          </div>
+        </div>
+
+        <div id="visorEstado" class="alert info hidden">Cargando documentos...</div>
+
+        <div class="visor-layout">
+          <div id="listaDocumentosVisor" class="doc-lista"></div>
+
+          <div class="visor-preview-panel">
+            <div class="visor-toolbar">
+              <span id="visorTituloDoc" class="visor-doc-name">Ningún documento seleccionado</span>
+
+              <div class="toolbar-actions" id="visorControles">
+                <button type="button" class="tool-btn" id="btnRotarIzq" title="Rotar 90° a la izquierda" disabled>↺ Rotar Izq</button>
+                <button type="button" class="tool-btn" id="btnRotarDer" title="Rotar 90° a la derecha" disabled>↻ Rotar Der</button>
+                <div class="tool-sep"></div>
+                <button type="button" class="tool-btn" id="btnZoomMenos" title="Alejar" disabled>−</button>
+                <span class="zoom-label" id="lblZoom">100%</span>
+                <button type="button" class="tool-btn" id="btnZoomMas" title="Acercar" disabled>+</button>
+                <div class="tool-sep"></div>
+                <button type="button" class="tool-btn" id="btnImprimirPdf" title="Imprimir documento" disabled>🖨 Imprimir</button>
+                <button type="button" class="tool-btn primary" id="btnDescargarPdf" title="Descargar archivo PDF" disabled>⬇ Descargar</button>
+                <div class="tool-sep" id="sepEliminar"></div>
+                <button type="button" class="tool-btn danger" id="btnEliminarPdf" title="Eliminar documento" disabled>🗑 Eliminar</button>
+              </div>
+            </div>
+
+            <div id="visorPlaceholder" class="visor-empty">
+              <p>Despliega una carpeta y selecciona un documento PDF del árbol izquierdo para cargarlo en el visor interactivo.</p>
+            </div>
+
+            <div id="pdfCanvasContainer" class="pdf-canvas-container hidden"></div>
+          </div>
         </div>
       </div>
-    </div>
-  </div>
+    </section>
 
-  <!-- MÓDULO REPORTES -->
-  <div id="secReportes" class="card hidden">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-      <h3 style="margin:0;color:var(--primary-dark);">Reporte de Avance por Sede Operativa (DIGITALIZACION)</h3>
-      <button class="btn-sec" style="background:#166534;color:#fff;border:none;" onclick="exportarExcel()">📊 Exportar a Excel (.XLSX)</button>
-    </div>
-    <div style="overflow-x:auto;" id="tablaReporteWrap"></div>
-  </div>
-</div>
+    <!-- MÓDULO: REPORTES DE AVANCE -->
+    <section id="moduloReportes" class="hidden">
+      <div class="card">
+        <div class="card-header-flex">
+          <div>
+            <h2>Reporte de Avance de Carga por Sede Operativa</h2>
+            <p id="subtituloReporte">Matriz consolidada con desglose por Nivel, Perfil y Fechas de Control.</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" id="btnExportarExcel" class="btn-excel">📊 Exportar a Excel (.XLSX)</button>
+            <button type="button" id="btnRefrescarReporte" class="btn-secondary">Actualizar Reporte</button>
+          </div>
+        </div>
 
-<script>
-  // =========================================================================
-  // LÍNEA DE CONEXIÓN CON GOOGLE APPS SCRIPT (PEGA AQUÍ TU URL /exec)
-  // =========================================================================
-  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxNuzVAm4FutfyefWiMpcPgAbOf2r7wC5bXL4fz5T-J4dHamBGjsU5PJFv3d0Wd8u_4/exec';
+        <div class="kpi-grid">
+          <div class="kpi-box">
+            <span>Total Documentos Cargados</span>
+            <strong id="kpiTotalDocs">0</strong>
+          </div>
+          <div class="kpi-box">
+            <span>Sedes con Envío Registrado</span>
+            <strong id="kpiSedesActivas">0 / 0</strong>
+          </div>
+          <div class="kpi-box">
+            <span>Tipos Documentales Activos</span>
+            <strong id="kpiTiposActivos">0</strong>
+          </div>
+        </div>
 
-  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        <div class="reporte-filtros">
+          <div>
+            <label for="filtroReporteSede">Buscar Sede Operativa</label>
+            <input type="text" id="filtroReporteSede" placeholder="Ej. CUSCO, LIMA, CAJAMARCA...">
+          </div>
+          <div>
+            <label for="filtroReporteEstado">Estado de Avance</label>
+            <select id="filtroReporteEstado">
+              <option value="TODOS">Mostrar todas las sedes</option>
+              <option value="CON_CARGA">Solo sedes con archivos cargados (&gt; 0)</option>
+              <option value="SIN_CARGA">Solo sedes pendientes (0 archivos)</option>
+            </select>
+          </div>
+        </div>
 
-  let STATE = {
-    user: null,
-    catalogos: null,
-    rootDriveUrl: '',
-    selectedFileBase64: null,
-    selectedFileName: '',
-    docs: [],
-    currentPdfDoc: null,
-    currentFileMeta: null,
-    rotation: 0,
-    scale: 1.1
-  };
+        <div id="reporteEstado" class="alert info hidden">Generando matriz de avance...</div>
 
-  /**
-   * PUENTE DE COMUNICACIÓN HTTP (GitHub Pages -> Google Apps Script)
-   */
-  async function apiCall(action, payload = {}) {
-    const response = await fetch(SCRIPT_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: action, payload: payload })
-    });
-    if (!response.ok) {
-      throw new Error(`Error HTTP ${response.status}`);
+        <div class="table-scroll-wrapper">
+          <table class="report-table" id="tablaReporteAvance">
+            <thead id="theadReporte"></thead>
+            <tbody id="tbodyReporte"></tbody>
+            <tfoot id="tfootReporte"></tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- MÓDULO: GESTIÓN DE USUARIOS Y PERMISOS -->
+    <section id="moduloUsuarios" class="hidden">
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-header-flex">
+          <div>
+            <h2>Matriz de Permisos por Rol</h2>
+            <p>Configure qué módulos y acciones tiene habilitado cada perfil de usuario en el sistema.</p>
+          </div>
+          <button type="button" id="btnGuardarPermisosRoles" class="btn-secondary">Guardar Matriz de Permisos</button>
+        </div>
+
+        <div style="overflow-x:auto;">
+          <table class="simple-table perm-table" id="tablaPermisosRoles">
+            <thead>
+              <tr>
+                <th>ROL DEL SISTEMA</th>
+                <th>Dashboard</th>
+                <th>Cargar Archivos</th>
+                <th>Visor de Archivos</th>
+                <th>Eliminar en Visor</th>
+                <th>Reportes</th>
+                <th>Gestor de Permisos</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyPermisosRoles"></tbody>
+          </table>
+        </div>
+        <div id="mensajePermisosRoles" class="alert hidden"></div>
+      </div>
+
+      <div class="users-grid">
+        <div class="card">
+          <h3 style="margin:0 0 6px;color:var(--primary-dark);">Crear / Editar Usuario</h3>
+          <p style="margin:0 0 16px;font-size:0.84rem;color:var(--muted);">Si ingresa un usuario existente, se actualizarán sus datos y rol.</p>
+          <form id="formUsuario">
+            <div class="form-group">
+              <label for="uUsuario">Usuario (Login) *</label>
+              <input type="text" id="uUsuario" placeholder="Ej. jperez" required>
+            </div>
+            <div class="form-group">
+              <label for="uClave">Contraseña *</label>
+              <input type="text" id="uClave" placeholder="Contraseña de acceso" required>
+            </div>
+            <div class="form-group">
+              <label for="uNombre">Nombres y Apellidos *</label>
+              <input type="text" id="uNombre" placeholder="Ej. Juan Pérez" required>
+            </div>
+            <div class="form-group">
+              <label for="uRol">Rol Asignado *</label>
+              <select id="uRol" required>
+                <option value="ADMINISTRADOR">ADMINISTRADOR</option>
+                <option value="ASISTENTE">ASISTENTE</option>
+                <option value="COORDINADOR(A)">COORDINADOR(A)</option>
+                <option value="JEFATURA">JEFATURA</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="uSede">Ámbito / Sede Operativa *</label>
+              <select id="uSede" required></select>
+            </div>
+            <div class="form-group">
+              <label for="uActivo">Estado de Cuenta *</label>
+              <select id="uActivo" required>
+                <option value="SI">ACTIVO (SI)</option>
+                <option value="NO">INACTIVO (NO)</option>
+              </select>
+            </div>
+            <button type="submit" id="btnGuardarUsuario" class="btn-primary">Guardar Usuario</button>
+          </form>
+          <div id="mensajeUsuario" class="alert hidden"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header-flex">
+            <div>
+              <h3 style="margin:0 0 4px;color:var(--primary-dark);">Usuarios Registrados</h3>
+              <p style="margin:0;font-size:0.84rem;color:var(--muted);">Haz clic en "Editar" para cargar los datos en el formulario.</p>
+            </div>
+            <button type="button" id="btnRefrescarUsuarios" class="btn-secondary">Actualizar Lista</button>
+          </div>
+          <div style="overflow-x:auto;max-height:520px;overflow-y:auto;">
+            <table class="simple-table">
+              <thead>
+                <tr>
+                  <th>Usuario</th>
+                  <th>Nombre Completo</th>
+                  <th>Rol</th>
+                  <th>Sede</th>
+                  <th>Estado</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyUsuarios"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     }
-    return await response.json();
-  }
 
-  window.onload = function() {
-    const saved = sessionStorage.getItem('SGD_DIGITALIZACION_SESSION');
-    if (saved) {
+    const CONFIG = {
+      WEB_APP_URL: "https://script.google.com/macros/s/AKfycbwbgP0kaQdI8hS4YaCb12yVuYm7PVSLnFhqebFbAk0Cf8oWBO68H3fq6cNgQ-OjQGhj/exec",
+      MAX_SIZE_MB: 15,
+      DEFAULT_DRIVE_VIEW_URL: "https://drive.google.com/drive/folders/1R4OrJ3nSTjeiHnt7yHwJrOnBhY8Ct2Vp"
+    };
+
+    const STORAGE_KEY = "sesion_capacitacion_pdf";
+
+    const SEDES_OPERATIVAS = [
+      "AMAZONAS-BAGUA GRANDE", "AMAZONAS-CHACHAPOYAS", "APURÍMAC-ABANCAY",
+      "APURÍMAC-ANDAHUAYLAS", "AREQUIPA-AREQUIPA", "AREQUIPA-CAMANÁ",
+      "AYACUCHO-HUAMANGA", "AYACUCHO-PUQUIO", "CAJAMARCA-CAJAMARCA",
+      "CAJAMARCA-CHOTA", "CAJAMARCA-JAÉN", "CALLAO", "CUSCO-CUSCO",
+      "CUSCO-LA CONVENCIÓN", "CUSCO-SICUANI", "HUANCAVELICA-HUANCAVELICA",
+      "HUANCAVELICA-PAMPAS", "HUÁNUCO-HUÁNUCO", "HUÁNUCO-TINGO MARÍA",
+      "ICA-CHINCHA", "ICA-ICA", "JUNÍN-HUANCAYO", "JUNÍN-TARMA",
+      "LA LIBERTAD-HUAMACHUCO", "LA LIBERTAD-TRUJILLO", "LAMBAYEQUE-CHICLAYO",
+      "LIMA METROPOLITANA-CENTRO", "LIMA METROPOLITANA-ESTE",
+      "LIMA METROPOLITANA-NORTE", "LIMA METROPOLITANA-SUR",
+      "LIMA PROVINCIAS-CAÑETE", "LIMA PROVINCIAS-HUACHO", "LORETO-IQUITOS",
+      "LORETO-YURIMAGUAS", "MADRE DE DIOS", "MOQUEGUA", "PASCO",
+      "PIURA-PIURA", "PIURA-SULLANA", "PUNO-AZÁNGARO", "PUNO-JULIACA",
+      "PUNO-PUNO", "SAN MARTÍN-MOYOBAMBA", "SAN MARTÍN-TARAPOTO",
+      "TACNA", "TUMBES", "UCAYALI-PUCALLPA", "ÁNCASH-CHIMBOTE",
+      "ÁNCASH-HUARAZ", "ÁNCASH-POMABAMBA"
+    ];
+
+    const PERFILES_POR_NIVEL = {
+      "NIVEL I": [],
+      "NIVEL II": [
+        { label: "SLE/CAL/CAE", carpeta: "SLE-CAL-CAE" },
+        { label: "CTL", carpeta: "CTL" }
+      ],
+      "NIVEL III": [
+        { label: "APLICADOR/ORIENTADOR", carpeta: "APLICADOR-ORIENTADOR" },
+        { label: "OPERADOR TECNOLÓGICO", carpeta: "OPERADOR TECNOLÓGICO" }
+      ]
+    };
+
+    let sesionActual = null;
+    let tiposDocumento = [];
+    let archivoSeleccionado = null;
+    let documentosVisorCache = [];
+    let reporteDataCache = null;
+    let rolesMatrizCache = [];
+
+    let pdfDocActual = null;
+    let pdfBlobUrlActual = null;
+    let pdfNombreActual = "";
+    let docSeleccionadoActual = null;
+    let rotacionActual = 0;
+    let escalaActual = 1.15;
+
+    let chartTiposInstance = null;
+    let chartNivelesInstance = null;
+    let chartUsuariosInstance = null;
+
+    const vistaLogin = document.getElementById("vistaLogin");
+    const vistaApp = document.getElementById("vistaApp");
+    const userBadge = document.getElementById("userBadge");
+    const btnCarpetaDriveVista = document.getElementById("btnCarpetaDriveVista");
+    const loginForm = document.getElementById("loginForm");
+    const loginMensaje = document.getElementById("loginMensaje");
+    const btnLogin = document.getElementById("btnLogin");
+
+    const tabDashboard = document.getElementById("tabDashboard");
+    const tabCarga = document.getElementById("tabCarga");
+    const tabVisor = document.getElementById("tabVisor");
+    const tabReportes = document.getElementById("tabReportes");
+    const tabUsuarios = document.getElementById("tabUsuarios");
+
+    const moduloDashboard = document.getElementById("moduloDashboard");
+    const moduloCarga = document.getElementById("moduloCarga");
+    const moduloVisor = document.getElementById("moduloVisor");
+    const moduloReportes = document.getElementById("moduloReportes");
+    const moduloUsuarios = document.getElementById("moduloUsuarios");
+
+    const btnToggleNuevoTipo = document.getElementById("btnToggleNuevoTipo");
+    const panelNuevoTipo = document.getElementById("panelNuevoTipo");
+    const formNuevoTipo = document.getElementById("formNuevoTipo");
+    const btnCrearTipo = document.getElementById("btnCrearTipo");
+    const mensajeNuevoTipo = document.getElementById("mensajeNuevoTipo");
+
+    const buscarSede = document.getElementById("buscarSede");
+    const selectSede = document.getElementById("sede");
+    const filaTipoNivel = document.getElementById("filaTipoNivel");
+    const selectTipo = document.getElementById("tipoDocumento");
+    const grupoNivel = document.getElementById("grupoNivel");
+    const selectNivel = document.getElementById("nivel");
+    const grupoSubnivel = document.getElementById("grupoSubnivel");
+    const selectSubnivel = document.getElementById("subnivel");
+    const grupoFechaAsistencia = document.getElementById("grupoFechaAsistencia");
+    const inputFechaAsistencia = document.getElementById("fechaAsistencia");
+    const rutaPreview = document.getElementById("rutaPreview");
+
+    const dropZone = document.getElementById("dropZone");
+    const inputArchivo = document.getElementById("archivo");
+    const fileInfo = document.getElementById("fileInfo");
+    const uploadForm = document.getElementById("uploadForm");
+    const btnSubir = document.getElementById("btnSubir");
+    const mensaje = document.getElementById("mensaje");
+    const historialVacio = document.getElementById("historialVacio");
+    const listaHistorial = document.getElementById("listaHistorial");
+
+    const hoyISO = new Date().toISOString().split("T")[0];
+    inputFechaAsistencia.value = hoyISO;
+
+    function formatearFechaCarpeta(isoDate) {
+      if (!isoDate || !isoDate.includes("-")) return "";
+      const [yyyy, mm, dd] = isoDate.split("-");
+      return `${dd}-${mm}-${yyyy}`;
+    }
+
+    function cambiarPestana(activa) {
+      [tabDashboard, tabCarga, tabVisor, tabReportes, tabUsuarios].forEach(t => t.classList.remove("active"));
+      [moduloDashboard, moduloCarga, moduloVisor, moduloReportes, moduloUsuarios].forEach(m => m.classList.add("hidden"));
+
+      if (activa === "dashboard") {
+        tabDashboard.classList.add("active");
+        moduloDashboard.classList.remove("hidden");
+        cargarDashboard();
+      } else if (activa === "carga") {
+        tabCarga.classList.add("active");
+        moduloCarga.classList.remove("hidden");
+      } else if (activa === "visor") {
+        tabVisor.classList.add("active");
+        moduloVisor.classList.remove("hidden");
+        cargarDocumentosVisor();
+      } else if (activa === "reportes") {
+        tabReportes.classList.add("active");
+        moduloReportes.classList.remove("hidden");
+        cargarReporteAvance();
+      } else if (activa === "usuarios") {
+        tabUsuarios.classList.add("active");
+        moduloUsuarios.classList.remove("hidden");
+        cargarGestionUsuarios();
+      }
+    }
+
+    tabDashboard.addEventListener("click", () => cambiarPestana("dashboard"));
+    tabCarga.addEventListener("click", () => cambiarPestana("carga"));
+    tabVisor.addEventListener("click", () => cambiarPestana("visor"));
+    tabReportes.addEventListener("click", () => cambiarPestana("reportes"));
+    tabUsuarios.addEventListener("click", () => cambiarPestana("usuarios"));
+
+    async function llamarBackend(payload) {
+      if (!CONFIG.WEB_APP_URL || !CONFIG.WEB_APP_URL.startsWith("http")) {
+        throw new Error("Falta configurar CONFIG.WEB_APP_URL en index.html con el enlace /exec de Apps Script.");
+      }
+
+      const res = await fetch(CONFIG.WEB_APP_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+
+      const texto = await res.text();
       try {
-        aplicarSesion(JSON.parse(saved));
+        return JSON.parse(texto);
       } catch (e) {
-        sessionStorage.removeItem('SGD_DIGITALIZACION_SESSION');
+        throw new Error("El servidor devolvió una respuesta inesperada. Verifica que la Web App esté publicada para 'Cualquier persona'.");
       }
     }
-  };
 
-  async function iniciarSesion() {
-    const u = document.getElementById('inpUser').value;
-    const p = document.getElementById('inpPass').value;
-    const btn = document.getElementById('btnLogin');
-    const msg = document.getElementById('loginMsg');
-    msg.textContent = '';
-
-    if (!u.trim() || !p.trim()) {
-      msg.textContent = 'Ingrese usuario y contraseña.';
-      return;
-    }
-
-    btn.disabled = true;
-    btn.textContent = 'Validando...';
-
-    try {
-      const res = await apiCall('login', { usuario: u, password: p });
-      if (!res || !res.ok) {
-        msg.textContent = (res && res.mensaje) ? res.mensaje : 'Error de autenticación.';
-        return;
-      }
-      sessionStorage.setItem('SGD_DIGITALIZACION_SESSION', JSON.stringify(res));
-      aplicarSesion(res);
-    } catch (err) {
-      msg.textContent = 'Error de conexión con Google Apps Script: ' + err.message;
-    } finally {
-      btn.disabled = false;
-      btn.textContent = 'Ingresar al Sistema';
-    }
-  }
-
-  function cerrarSesion() {
-    sessionStorage.removeItem('SGD_DIGITALIZACION_SESSION');
-    location.reload();
-  }
-
-  function aplicarSesion(data) {
-    STATE.user = data.user;
-    STATE.catalogos = data.catalogos;
-    STATE.rootDriveUrl = data.rootDriveUrl;
-
-    document.getElementById('viewLogin').classList.add('hidden');
-    document.getElementById('viewApp').classList.remove('hidden');
-    document.getElementById('navUserArea').classList.remove('hidden');
-
-    document.getElementById('lblUserName').textContent = `${STATE.user.nombre} [${STATE.user.rol}]`;
-    document.getElementById('lblUserScope').textContent = `Ámbito: ${STATE.user.sede === 'TODAS' ? 'Nacional (50 Sedes)' : STATE.user.sede}`;
-    document.getElementById('btnDriveSoloVista').href = STATE.rootDriveUrl;
-
-    if (STATE.user.rol === 'ADMINISTRADOR' && STATE.user.sede === 'TODAS') {
-      document.getElementById('btnNuevoTipo').classList.remove('hidden');
-    }
-
-    poblarSelectores();
-    cargarDocumentos();
-  }
-
-  function poblarSelectores() {
-    const selSede = document.getElementById('selSede');
-    const fltSede = document.getElementById('fltSede');
-    selSede.innerHTML = '';
-    fltSede.innerHTML = '<option value="">Filtrar por Sede: Todas las sedes</option>';
-
-    const sedesList = STATE.user.sede === 'TODAS' ? STATE.catalogos.sedes : [STATE.user.sede];
-    sedesList.forEach(s => {
-      selSede.innerHTML += `<option value="${s}">${s}</option>`;
-      fltSede.innerHTML += `<option value="${s}">${s}</option>`;
-    });
-    if (STATE.user.sede !== 'TODAS') selSede.disabled = true;
-
-    const selTipo = document.getElementById('selTipo');
-    const fltTipo = document.getElementById('fltTipo');
-    selTipo.innerHTML = '';
-    fltTipo.innerHTML = '<option value="">Filtrar por Tipo: Todos los tipos</option>';
-
-    STATE.catalogos.tipos.forEach(t => {
-      selTipo.innerHTML += `<option value="${t.nombre}">${t.nombre}</option>`;
-      fltTipo.innerHTML += `<option value="${t.nombre}">${t.nombre}</option>`;
-    });
-
-    onTipoChange();
-  }
-
-  function onTipoChange() {
-    const tipo = document.getElementById('selTipo').value;
-    const esAsistencia = (tipo === 'LISTAS DE ASISTENCIA');
-
-    document.getElementById('grpNivel').classList.toggle('hidden', !esAsistencia);
-    if (!esAsistencia) {
-      document.getElementById('grpEvento').classList.add('hidden');
-      document.getElementById('grpPerfil').classList.add('hidden');
-      document.getElementById('selNivel').value = '';
-    } else {
-      onNivelChange();
-    }
-    actualizarRutaPreview();
-  }
-
-  function onNivelChange() {
-    const nivel = document.getElementById('selNivel').value;
-    const grpEvento = document.getElementById('grpEvento');
-    const grpPerfil = document.getElementById('grpPerfil');
-    const selEvento = document.getElementById('selEvento');
-    const selPerfil = document.getElementById('selPerfil');
-
-    if (!nivel) {
-      grpEvento.classList.add('hidden');
-      grpPerfil.classList.add('hidden');
-      actualizarRutaPreview();
-      return;
-    }
-
-    const cfg = STATE.catalogos.estructuraAsistencia[nivel];
-    document.getElementById('lblEvento').textContent = (nivel === 'NIVEL III') ? 'Capacitación *' : 'Inducción *';
-    selEvento.innerHTML = '';
-    cfg.eventos.forEach(ev => {
-      selEvento.innerHTML += `<option value="${ev}">${ev}</option>`;
-    });
-    grpEvento.classList.remove('hidden');
-
-    if (cfg.perfiles && cfg.perfiles.length > 0) {
-      selPerfil.innerHTML = '';
-      cfg.perfiles.forEach(p => {
-        selPerfil.innerHTML += `<option value="${p}">${p}</option>`;
-      });
-      grpPerfil.classList.remove('hidden');
-    } else {
-      grpPerfil.classList.add('hidden');
-      selPerfil.innerHTML = '';
-    }
-    actualizarRutaPreview();
-  }
-
-  function actualizarRutaPreview() {
-    const sede = document.getElementById('selSede').value || '[SEDE OPERATIVA]';
-    const tipo = document.getElementById('selTipo').value || '[TIPO DOCUMENTO]';
-    let ruta = `DIGITALIZACION / ${tipo}`;
-
-    if (tipo === 'LISTAS DE ASISTENCIA') {
-      const nivel = document.getElementById('selNivel').value || '[NIVEL]';
-      const evento = document.getElementById('selEvento').value || '[INDUCCIÓN / CAPACITACIÓN]';
-      const perfil = document.getElementById('selPerfil').value;
-      ruta += ` / ${nivel} / ${evento} / ${sede}`;
-      if (perfil) ruta += ` / ${perfil}`;
-    } else {
-      ruta += ` / ${sede}`;
-    }
-    document.getElementById('lblRutaDrive').textContent = ruta;
-  }
-
-  function onFileSelected(input) {
-    const file = input.files[0];
-    if (!file) return;
-    if (file.type !== 'application/pdf') {
-      alert('Solo se permiten archivos en formato PDF.');
-      input.value = '';
-      return;
-    }
-    if (file.size > 15 * 1024 * 1024) {
-      alert('El archivo excede el tamaño máximo de 15 MB.');
-      input.value = '';
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = function(e) {
-      STATE.selectedFileBase64 = e.target.result.split(',')[1];
-      STATE.selectedFileName = file.name;
-      document.getElementById('dropZone').classList.add('ready');
-      document.getElementById('lblFileStatus').textContent = `Listo para subir: ${file.name} (${(file.size/1024/1024).toFixed(2)} MB)`;
-    };
-    reader.readAsDataURL(file);
-  }
-
-  async function enviarArchivo(reemplazar) {
-    if (!STATE.selectedFileBase64) {
-      alert('Seleccione primero un archivo PDF.');
-      return;
-    }
-    const btn = document.getElementById('btnSubir');
-    btn.disabled = true;
-    btn.textContent = 'Subiendo a DIGITALIZACION...';
-
-    const payload = {
-      usuario: STATE.user.usuario,
-      nombreUsuario: STATE.user.nombre,
-      sede: document.getElementById('selSede').value,
-      tipoDocumento: document.getElementById('selTipo').value,
-      nivel: document.getElementById('selNivel').value,
-      evento: document.getElementById('selEvento').value,
-      perfil: document.getElementById('selPerfil').value,
-      base64Data: STATE.selectedFileBase64,
-      reemplazar: reemplazar
-    };
-
-    try {
-      const res = await apiCall('subirPDF', payload);
-      if (res.duplicado) {
-        if (confirm(res.mensaje)) {
-          await enviarArchivo(true);
+    async function sincronizarBotonDriveSoloVista(sedeFiltro = "", tipoFiltro = "") {
+      if (!sesionActual) return;
+      try {
+        const res = await llamarBackend({
+          accion: "obtener_url_carpeta_vista",
+          usuario: sesionActual.usuario,
+          clave: sesionActual.clave,
+          sede: sedeFiltro,
+          tipoDocumento: tipoFiltro
+        });
+        if (res.ok && res.urlCarpetaDrive) {
+          btnCarpetaDriveVista.href = res.urlCarpetaDrive;
         }
-        return;
-      }
-      if (!res.ok) {
-        alert(res.mensaje);
-        return;
-      }
-
-      STATE.selectedFileBase64 = null;
-      document.getElementById('inpFile').value = '';
-      document.getElementById('dropZone').classList.remove('ready');
-      document.getElementById('lblFileStatus').textContent = 'Haga clic aquí para seleccionar un archivo PDF';
-
-      const itemHtml = `
-        <div style="border:1px solid #cbd5e1;border-radius:7px;padding:10px;margin-bottom:8px;background:#f8fafc;">
-          <div style="font-weight:700;font-size:12px;color:#0f172a;">${res.registro.nombreArchivo}</div>
-          <div style="font-size:11px;color:#64748b;margin:3px 0;">${res.registro.fechaHora} • ${res.registro.sede}</div>
-          <a href="${res.registro.url}" target="_blank" style="font-size:12px;color:#2563eb;font-weight:600;">Ver PDF en Drive ↗</a>
-        </div>`;
-      document.getElementById('listaSesion').insertAdjacentHTML('afterbegin', itemHtml);
-      await cargarDocumentos();
-    } catch (err) {
-      alert('Error al subir archivo: ' + err.message);
-    } finally {
-      btn.disabled = false;
-      btn.textContent = 'Subir Documento PDF';
+      } catch (e) {}
     }
-  }
 
-  async function promptNuevoTipo() {
-    const nombre = prompt('Ingrese el nombre del Nuevo Tipo Documental (se creará bajo DIGITALIZACION con las 50 sedes):');
-    if (!nombre) return;
-    try {
-      const res = await apiCall('crearTipo', { nombreTipo: nombre, usuario: STATE.user.usuario });
-      alert(res.mensaje);
-      if (res.ok) {
-        STATE.catalogos = res.catalogos;
-        poblarSelectores();
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const usuario = document.getElementById("loginUsuario").value.trim();
+      const clave = document.getElementById("loginClave").value.trim();
+
+      btnLogin.disabled = true;
+      mostrarAlerta(loginMensaje, "Verificando credenciales...", "info");
+
+      try {
+        const data = await llamarBackend({ accion: "login", usuario, clave });
+
+        if (!data.ok) {
+          mostrarAlerta(loginMensaje, data.error || "No se pudo iniciar sesión.", "error");
+          return;
+        }
+
+        sesionActual = {
+          usuario: data.usuario,
+          clave: clave,
+          nombre: data.nombre,
+          sedeAsignada: String(data.sedeAsignada || "").trim().toUpperCase(),
+          rol: data.rol || "COORDINADOR(A)",
+          permisos: data.permisos || {},
+          urlCarpetaDrive: data.urlCarpetaDrive || CONFIG.DEFAULT_DRIVE_VIEW_URL
+        };
+        tiposDocumento = data.tiposDocumento || [];
+        iniciarInterfazUsuario();
+      } catch (err) {
+        mostrarAlerta(loginMensaje, err.message || "Error de conexión con el servidor.", "error");
+      } finally {
+        btnLogin.disabled = false;
       }
-    } catch (err) {
-      alert('Error: ' + err.message);
-    }
-  }
-
-  function switchTab(tab) {
-    ['carga', 'visor', 'reportes'].forEach(t => {
-      document.getElementById('sec' + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle('hidden', t !== tab);
-      document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle('active', t === tab);
-    });
-    if (tab === 'visor') renderArbolVisor();
-    if (tab === 'reportes') renderTablaReporte();
-  }
-
-  async function cargarDocumentos() {
-    try {
-      const res = await apiCall('listarDocs', { sede: STATE.user.sede });
-      if (res.ok) {
-        STATE.docs = res.docs || [];
-        renderArbolVisor();
-        renderTablaReporte();
-      }
-    } catch (err) {
-      console.error('Error cargando documentos:', err);
-    }
-  }
-
-  function renderArbolVisor() {
-    const sFlt = document.getElementById('fltSede').value;
-    const tFlt = document.getElementById('fltTipo').value;
-    const qFlt = document.getElementById('fltTexto').value.trim().toLowerCase();
-
-    const filtrados = STATE.docs.filter(d => {
-      if (sFlt && d.sede !== sFlt) return false;
-      if (tFlt && d.tipoDocumento !== tFlt) return false;
-      if (qFlt) {
-        const blob = `${d.sede} ${d.tipoDocumento} ${d.nivel} ${d.evento} ${d.perfil} ${d.nombreArchivo}`.toLowerCase();
-        if (!blob.includes(qFlt)) return false;
-      }
-      return true;
     });
 
-    document.getElementById('lblTotalArchivos').textContent = `${filtrados.length} archivo(s)`;
-    const rootTree = {};
+    function iniciarInterfazUsuario() {
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(sesionActual));
 
-    filtrados.forEach(doc => {
-      const path = [doc.tipoDocumento];
-      if (doc.tipoDocumento === 'LISTAS DE ASISTENCIA') {
-        if (doc.nivel) path.push(doc.nivel);
-        if (doc.evento) path.push(doc.evento);
-        path.push(doc.sede);
-        if (doc.perfil) path.push(doc.perfil);
+      vistaLogin.classList.add("hidden");
+      vistaApp.classList.remove("hidden");
+      userBadge.classList.remove("hidden");
+
+      btnCarpetaDriveVista.href = sesionActual.urlCarpetaDrive || CONFIG.DEFAULT_DRIVE_VIEW_URL;
+
+      const p = sesionActual.permisos || {};
+
+      document.getElementById("lblNombreUsuario").innerHTML = `${sesionActual.nombre} <span class="role-pill">${sesionActual.rol}</span>`;
+      document.getElementById("lblSedeUsuario").textContent =
+        sesionActual.sedeAsignada === "TODAS" ? "Ámbito: Nacional (50 Sedes)" : `Sede: ${sesionActual.sedeAsignada}`;
+
+      tabDashboard.classList.toggle("hidden", !p.dashboard);
+      tabCarga.classList.toggle("hidden", !p.cargar);
+      tabVisor.classList.toggle("hidden", !p.visor);
+      tabReportes.classList.toggle("hidden", !p.reportes);
+      tabUsuarios.classList.toggle("hidden", !p.usuarios);
+
+      const btnEliminar = document.getElementById("btnEliminarPdf");
+      const sepEliminar = document.getElementById("sepEliminar");
+      btnEliminar.classList.toggle("hidden", !p.eliminar);
+      sepEliminar.classList.toggle("hidden", !p.eliminar);
+
+      if (p.usuarios && sesionActual.sedeAsignada === "TODAS") {
+        btnToggleNuevoTipo.classList.remove("hidden");
       } else {
-        path.push(doc.sede);
+        btnToggleNuevoTipo.classList.add("hidden");
+        panelNuevoTipo.classList.add("hidden");
       }
 
-      let curr = rootTree;
-      path.forEach(segment => {
-        if (!curr[segment]) curr[segment] = { _files: [], _children: {} };
-        curr[segment]._files.push(doc);
-        curr = curr[segment]._children;
-      });
-    });
-
-    const container = document.getElementById('treeContainer');
-    container.innerHTML = buildTreeHtml(rootTree, 0);
-  }
-
-  function buildTreeHtml(nodeMap, depth) {
-    let html = '';
-    Object.keys(nodeMap).sort().forEach(key => {
-      const node = nodeMap[key];
-      const childKeys = Object.keys(node._children);
-      html += `
-        <div class="${depth > 0 ? 'tree-node' : ''}">
-          <div class="tree-header" onclick="this.nextElementSibling.classList.toggle('hidden')">
-            <span>📁 ${key}</span>
-            <span class="badge-count">${node._files.length}</span>
-          </div>
-          <div class="tree-children">
-            ${childKeys.length > 0 ? buildTreeHtml(node._children, depth + 1) : renderLeafFiles(node._files)}
-          </div>
-        </div>`;
-    });
-    return html;
-  }
-
-  function renderLeafFiles(files) {
-    return files.map(f => `
-      <div class="file-item" onclick="abrirPdfEnVisor('${f.fileId}', '${f.nombreArchivo}', '${f.url}')">
-        <div style="font-weight:700;font-size:11.5px;color:#0f172a;word-break:break-all;">📄 ${f.nombreArchivo}</div>
-        <div style="font-size:10.5px;color:#64748b;">${f.fechaHora} • ${f.nombreUsuario}</div>
-      </div>
-    `).join('');
-  }
-
-  function toggleAllTree(expand) {
-    document.querySelectorAll('#treeContainer .tree-children').forEach(el => {
-      el.classList.toggle('hidden', !expand);
-    });
-  }
-
-  async function abrirPdfEnVisor(fileId, nombre, url) {
-    STATE.currentFileMeta = { fileId, nombre, url };
-    STATE.rotation = 0;
-    STATE.scale = 1.1;
-    document.getElementById('lblPreviewTitle').textContent = 'Cargando ' + nombre + '...';
-    document.getElementById('btnDescargarPdf').href = url;
-    document.getElementById('previewControls').classList.remove('hidden');
-    document.getElementById('btnEliminarPdf').classList.toggle('hidden', !STATE.user.permisos.eliminar);
-
-    try {
-      const res = await apiCall('obtenerPdfBase64', { fileId: fileId });
-      document.getElementById('lblPreviewTitle').textContent = res.nombre;
-      const raw = atob(res.base64);
-      const arr = new Uint8Array(raw.length);
-      for (let i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
-      const pdf = await pdfjsLib.getDocument({ data: arr }).promise;
-      STATE.currentPdfDoc = pdf;
-      renderPage();
-    } catch (err) {
-      document.getElementById('lblPreviewTitle').textContent = 'Error al cargar vista previa';
-      alert('No se pudo cargar el PDF: ' + err.message);
-    }
-  }
-
-  function renderPage() {
-    if (!STATE.currentPdfDoc) return;
-    document.getElementById('lblZoom').textContent = Math.round(STATE.scale * 100) + '%';
-    STATE.currentPdfDoc.getPage(1).then(page => {
-      const viewport = page.getViewport({ scale: STATE.scale, rotation: STATE.rotation });
-      const canvas = document.getElementById('pdfCanvas');
-      const ctx = canvas.getContext('2d');
-      canvas.height = viewport.height;
-      canvas.width = viewport.width;
-      page.render({ canvasContext: ctx, viewport: viewport });
-    });
-  }
-
-  function rotarPdf(deg) { STATE.rotation = (STATE.rotation + deg + 360) % 360; renderPage(); }
-  function zoomPdf(delta) { STATE.scale = Math.max(0.4, Math.min(2.5, STATE.scale + delta)); renderPage(); }
-
-  async function eliminarActual() {
-    if (!STATE.currentFileMeta) return;
-    if (!confirm(`¿Seguro que desea eliminar "${STATE.currentFileMeta.nombre}"? Se enviará a la papelera de Drive.`)) return;
-    try {
-      const res = await apiCall('eliminarPDF', {
-        fileId: STATE.currentFileMeta.fileId,
-        usuario: STATE.user.usuario,
-        rol: STATE.user.rol
-      });
-      alert(res.mensaje);
-      if (res.ok) {
-        STATE.currentPdfDoc = null;
-        document.getElementById('previewControls').classList.add('hidden');
-        document.getElementById('lblPreviewTitle').textContent = 'Archivo eliminado';
-        await cargarDocumentos();
+      if (sesionActual.sedeAsignada === "TODAS") {
+        buscarSede.classList.remove("hidden");
+        renderizarSedes(SEDES_OPERATIVAS);
+        selectSede.disabled = false;
+      } else {
+        buscarSede.classList.add("hidden");
+        renderizarSedes([sesionActual.sedeAsignada]);
+        selectSede.disabled = true;
       }
-    } catch (err) {
-      alert('Error al eliminar: ' + err.message);
+
+      renderizarTiposDocumento();
+      inicializarFiltrosVisor();
+      poblarSelectSedesUsuario();
+
+      if (p.dashboard) cambiarPestana("dashboard");
+      else if (p.cargar) cambiarPestana("carga");
+      else if (p.visor) cambiarPestana("visor");
+      else if (p.reportes) cambiarPestana("reportes");
+      else if (p.usuarios) cambiarPestana("usuarios");
     }
-  }
 
-  function renderTablaReporte() {
-    const tipos = STATE.catalogos.tipos.map(t => t.nombre);
-    const sedes = STATE.user.sede === 'TODAS' ? STATE.catalogos.sedes : [STATE.user.sede];
-
-    let html = `<table id="tblAvance"><thead><tr><th>SEDE OPERATIVA</th>`;
-    tipos.forEach(t => html += `<th>${t}</th>`);
-    html += `<th>TOTAL SEDE</th></tr></thead><tbody>`;
-
-    sedes.forEach(s => {
-      let rowTotal = 0;
-      html += `<tr><td style="text-align:left;font-weight:700;">${s}</td>`;
-      tipos.forEach(t => {
-        const cnt = STATE.docs.filter(d => d.sede === s && d.tipoDocumento === t).length;
-        rowTotal += cnt;
-        html += `<td style="background:${cnt > 0 ? '#dcfce7' : '#fff'};font-weight:${cnt > 0 ? '700' : '400'};">${cnt}</td>`;
-      });
-      html += `<td style="background:#dbeafe;font-weight:700;">${rowTotal}</td></tr>`;
+    document.getElementById("btnCerrarSesion").addEventListener("click", () => {
+      sessionStorage.removeItem(STORAGE_KEY);
+      sesionActual = null;
+      archivoSeleccionado = null;
+      reporteDataCache = null;
+      loginForm.reset();
+      uploadForm.reset();
+      inputFechaAsistencia.value = hoyISO;
+      loginMensaje.classList.add("hidden");
+      mensaje.classList.add("hidden");
+      panelNuevoTipo.classList.add("hidden");
+      vistaApp.classList.add("hidden");
+      userBadge.classList.add("hidden");
+      vistaLogin.classList.remove("hidden");
     });
 
-    html += `</tbody></table>`;
-    document.getElementById('tablaReporteWrap').innerHTML = html;
-  }
+    // --- MÓDULO DASHBOARD ---
+    document.getElementById("btnRefrescarDash").addEventListener("click", cargarDashboard);
 
-  function exportarExcel() {
-    const tbl = document.getElementById('tblAvance');
-    const wb = XLSX.utils.table_to_book(tbl, { sheet: 'Avance_DIGITALIZACION' });
-    XLSX.writeFile(wb, `Reporte_Avance_DIGITALIZACION_${new Date().toISOString().slice(0,10)}.xlsx`);
-  }
-</script>
+    async function cargarDashboard() {
+      const dashEstado = document.getElementById("dashEstado");
+      mostrarAlerta(dashEstado, "Actualizando gráficos e indicadores ejecutivos...", "info");
+
+      try {
+        const data = await llamarBackend({
+          accion: "reporte_avance",
+          usuario: sesionActual.usuario,
+          clave: sesionActual.clave
+        });
+
+        if (!data.ok) {
+          mostrarAlerta(dashEstado, data.error, "error");
+          return;
+        }
+
+        reporteDataCache = data;
+        dashEstado.classList.add("hidden");
+        document.getElementById("dashSubtitulo").textContent =
+          `Resumen gráfico consolidado • Ámbito: ${data.ambito} • Actualizado: ${data.generadoEn}`;
+
+        const filas = data.filas || [];
+        const totalDocs = filas.reduce((acc, f) => acc + f.total, 0);
+        const totalSedes = filas.length;
+        const sedesActivas = filas.filter(f => f.total > 0).length;
+        const sedesPendientes = totalSedes - sedesActivas;
+        const pctCobertura = totalSedes > 0 ? Math.round((sedesActivas / totalSedes) * 100) : 0;
+        const promedioActiva = sedesActivas > 0 ? (totalDocs / sedesActivas).toFixed(1) : "0";
+
+        document.getElementById("dashKpiTotal").textContent = totalDocs;
+        document.getElementById("dashKpiSedes").textContent = `${sedesActivas} / ${totalSedes}`;
+        document.getElementById("dashKpiPctSedes").textContent = `${pctCobertura}% de cobertura operativa`;
+        document.getElementById("dashKpiPendientes").textContent = sedesPendientes;
+        document.getElementById("dashKpiPromedio").textContent = promedioActiva;
+
+        renderizarGraficosDashboard(data);
+      } catch (err) {
+        mostrarAlerta(dashEstado, err.message || "Error al cargar el Dashboard.", "error");
+      }
+    }
+
+    function renderizarGraficosDashboard(data) {
+      if (!window.Chart) return;
+      const stats = data.dashboardStats || { porTipo: {}, porNivel: {}, porUsuario: {} };
+
+      const labelsTipo = Object.keys(stats.porTipo);
+      const valsTipo = Object.values(stats.porTipo);
+      if (chartTiposInstance) chartTiposInstance.destroy();
+      chartTiposInstance = new Chart(document.getElementById("chartTipos"), {
+        type: "doughnut",
+        data: {
+          labels: labelsTipo,
+          datasets: [{
+            data: valsTipo,
+            backgroundColor: ["#0f4c81", "#2563eb", "#16a34a", "#d97706", "#7c3aed", "#0891b2"],
+            borderWidth: 2,
+            borderColor: "#ffffff"
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "bottom", labels: { boxWidth: 14, font: { size: 12 } } }
+          }
+        }
+      });
+
+      const labelsNivel = Object.keys(stats.porNivel);
+      const valsNivel = Object.values(stats.porNivel);
+      if (chartNivelesInstance) chartNivelesInstance.destroy();
+      chartNivelesInstance = new Chart(document.getElementById("chartNiveles"), {
+        type: "bar",
+        data: {
+          labels: labelsNivel,
+          datasets: [{
+            label: "Documentos Cargados",
+            data: valsNivel,
+            backgroundColor: ["#1d4ed8", "#0f4c81", "#16a34a"],
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, ticks: { precision: 0 } }
+          }
+        }
+      });
+
+      const entradasUsuarios = Object.entries(stats.porUsuario || {})
+        .map(([usuario, total]) => ({ usuario, total }))
+        .sort((a, b) => b.total - a.total)
+        .slice(0, 20);
+
+      if (chartUsuariosInstance) chartUsuariosInstance.destroy();
+      chartUsuariosInstance = new Chart(document.getElementById("chartUsuarios"), {
+        type: "bar",
+        data: {
+          labels: entradasUsuarios.map(u => u.usuario),
+          datasets: [{
+            label: "Archivos Cargados",
+            data: entradasUsuarios.map(u => u.total),
+            backgroundColor: "#0f4c81",
+            borderRadius: 4
+          }]
+        },
+        options: {
+          indexAxis: "y",
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { beginAtZero: true, ticks: { precision: 0 } }
+          }
+        }
+      });
+    }
+
+    // --- MÓDULO CARGA ---
+    btnToggleNuevoTipo.addEventListener("click", () => {
+      panelNuevoTipo.classList.toggle("hidden");
+      mensajeNuevoTipo.classList.add("hidden");
+    });
+
+    formNuevoTipo.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const nombreTipo = document.getElementById("nuevoTipoNombre").value.trim().toUpperCase();
+      const codigoCorto = document.getElementById("nuevoTipoCodigo").value.trim().toUpperCase();
+
+      btnCrearTipo.disabled = true;
+      mostrarAlerta(mensajeNuevoTipo, "Creando carpeta principal y las 50 subcarpetas de sedes en Google Drive...", "info");
+
+      try {
+        const res = await llamarBackend({
+          accion: "crear_tipo",
+          usuario: sesionActual.usuario,
+          clave: sesionActual.clave,
+          nombreTipo: nombreTipo,
+          codigoCorto: codigoCorto
+        });
+
+        if (res.ok) {
+          mostrarAlerta(mensajeNuevoTipo, res.mensaje, "success");
+          tiposDocumento = res.tiposDocumento;
+          renderizarTiposDocumento(nombreTipo);
+          inicializarFiltrosVisor();
+          formNuevoTipo.reset();
+        } else {
+          mostrarAlerta(mensajeNuevoTipo, `Error: ${res.error}`, "error");
+        }
+      } catch (err) {
+        mostrarAlerta(mensajeNuevoTipo, err.message || "Error de red al crear el tipo documental.", "error");
+      } finally {
+        btnCrearTipo.disabled = false;
+      }
+    });
+
+    function renderizarTiposDocumento(seleccionarNombre = null) {
+      selectTipo.innerHTML = "";
+      tiposDocumento.forEach((t) => {
+        const opt = document.createElement("option");
+        opt.value = t.nombre;
+        opt.textContent = t.nombre;
+        selectTipo.appendChild(opt);
+      });
+      if (seleccionarNombre) selectTipo.value = seleccionarNombre;
+      actualizarOpcionesSubnivel();
+    }
+
+    function renderizarSedes(lista) {
+      selectSede.innerHTML = "";
+      lista.forEach((s) => {
+        const opt = document.createElement("option");
+        opt.value = s;
+        opt.textContent = s;
+        selectSede.appendChild(opt);
+      });
+      actualizarVistaRuta();
+    }
+
+    buscarSede.addEventListener("input", () => {
+      const filtro = buscarSede.value.trim().toUpperCase();
+      const filtradas = SEDES_OPERATIVAS.filter((s) => s.includes(filtro));
+      renderizarSedes(filtradas.length ? filtradas : ["SIN COINCIDENCIAS"]);
+    });
+
+    function actualizarOpcionesSubnivel() {
+      const perfiles = PERFILES_POR_NIVEL[selectNivel.value] || [];
+      selectSubnivel.innerHTML = "";
+      perfiles.forEach(p => {
+        const opt = document.createElement("option");
+        opt.value = p.label;
+        opt.dataset.carpeta = p.carpeta;
+        opt.textContent = p.label;
+        selectSubnivel.appendChild(opt);
+      });
+      actualizarVistaRuta();
+    }
+
+    function actualizarVistaRuta() {
+      const tipoObj = tiposDocumento.find(t => t.nombre === selectTipo.value);
+      const tieneNiveles = tipoObj ? tipoObj.tieneNiveles : false;
+      const perfiles = PERFILES_POR_NIVEL[selectNivel.value] || [];
+      const tieneSubnivel = tieneNiveles && perfiles.length > 0;
+
+      grupoNivel.style.display = tieneNiveles ? "flex" : "none";
+      grupoFechaAsistencia.style.display = tieneNiveles ? "flex" : "none";
+      selectNivel.required = tieneNiveles;
+      inputFechaAsistencia.required = tieneNiveles;
+
+      if (tieneSubnivel) {
+        grupoSubnivel.classList.remove("hidden");
+        selectSubnivel.required = true;
+        filaTipoNivel.className = "form-row-4";
+      } else {
+        grupoSubnivel.classList.add("hidden");
+        selectSubnivel.required = false;
+        filaTipoNivel.className = tieneNiveles ? "form-row-3" : "form-group";
+      }
+
+      let ruta = `CAPACITACIÓN / ${selectTipo.value} / ${selectSede.value}`;
+      if (tieneNiveles) {
+        ruta += ` / ${selectNivel.value}`;
+        if (tieneSubnivel && selectSubnivel.selectedOptions[0]) {
+          ruta += ` / ${selectSubnivel.selectedOptions[0].dataset.carpeta}`;
+        }
+        const fechaFmt = formatearFechaCarpeta(inputFechaAsistencia.value) || "[FECHA]";
+        ruta += ` / ${fechaFmt}`;
+      }
+      rutaPreview.textContent = ruta;
+    }
+
+    selectSede.addEventListener("change", () => {
+      actualizarVistaRuta();
+      if (selectSede.value && selectSede.value !== "SIN COINCIDENCIAS") {
+        sincronizarBotonDriveSoloVista(selectSede.value, selectTipo.value);
+      }
+    });
+    selectTipo.addEventListener("change", () => {
+      actualizarOpcionesSubnivel();
+      if (selectSede.value && selectSede.value !== "SIN COINCIDENCIAS") {
+        sincronizarBotonDriveSoloVista(selectSede.value, selectTipo.value);
+      }
+    });
+    selectNivel.addEventListener("change", actualizarOpcionesSubnivel);
+    selectSubnivel.addEventListener("change", actualizarVistaRuta);
+    inputFechaAsistencia.addEventListener("change", actualizarVistaRuta);
+
+    dropZone.addEventListener("click", () => inputArchivo.click());
+    dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.classList.add("dragover"); });
+    dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+    dropZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropZone.classList.remove("dragover");
+      if (e.dataTransfer.files.length) procesarArchivoSeleccionado(e.dataTransfer.files[0]);
+    });
+    inputArchivo.addEventListener("change", () => {
+      if (inputArchivo.files.length) procesarArchivoSeleccionado(inputArchivo.files[0]);
+    });
+
+    function procesarArchivoSeleccionado(file) {
+      if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
+        mostrarAlerta(mensaje, "Formato no válido. Selecciona únicamente un archivo PDF.", "error");
+        return;
+      }
+      if (file.size > CONFIG.MAX_SIZE_MB * 1024 * 1024) {
+        mostrarAlerta(mensaje, `El archivo supera el límite de ${CONFIG.MAX_SIZE_MB} MB.`, "error");
+        return;
+      }
+      archivoSeleccionado = file;
+      const mb = (file.size / (1024 * 1024)).toFixed(2);
+      fileInfo.textContent = `Listo para subir: ${file.name} (${mb} MB)`;
+      dropZone.classList.add("has-file");
+      mensaje.classList.add("hidden");
+    }
+
+    uploadForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!archivoSeleccionado || selectSede.value === "SIN COINCIDENCIAS") {
+        mostrarAlerta(mensaje, "Verifica la sede seleccionada y adjunta un archivo PDF.", "error");
+        return;
+      }
+      enviarArchivo(false);
+    });
+
+    function enviarArchivo(forzarReemplazo) {
+      btnSubir.disabled = true;
+      mostrarAlerta(mensaje, forzarReemplazo ? "Reemplazando archivo en Drive..." : "Subiendo PDF y registrando en bitácora...", "info");
+
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const base64 = reader.result.split(",")[1];
+        try {
+          const res = await llamarBackend({
+            accion: "upload",
+            usuario: sesionActual.usuario,
+            clave: sesionActual.clave,
+            sede: selectSede.value,
+            tipoDocumento: selectTipo.value,
+            nivel: selectNivel.value,
+            subnivel: selectSubnivel.value || "",
+            fechaAsistencia: formatearFechaCarpeta(inputFechaAsistencia.value),
+            nombreArchivo: archivoSeleccionado.name,
+            forzarReemplazo: forzarReemplazo,
+            base64: base64
+          });
+
+          if (res.duplicado) {
+            const confirmar = confirm(
+              `AVISO DE DUPLICADO:\n\nEl archivo "${res.nombreExistente}" ya fue subido anteriormente en esta carpeta.\n\n¿Deseas REEMPLAZARLO por esta nueva versión?`
+            );
+            if (confirmar) {
+              enviarArchivo(true);
+            } else {
+              mostrarAlerta(mensaje, "Carga cancelada. Se conservó el archivo existente en Drive.", "info");
+              btnSubir.disabled = false;
+            }
+            return;
+          }
+
+          if (res.ok) {
+            mostrarAlerta(mensaje, `[${res.accionRealizada}] Guardado como "${res.nombreGuardado}" en ${res.ruta}.`, "success");
+            if (res.urlCarpeta) {
+              btnCarpetaDriveVista.href = res.urlCarpeta;
+            }
+            agregarAlHistorial(res);
+            archivoSeleccionado = null;
+            inputArchivo.value = "";
+            dropZone.classList.remove("has-file");
+            fileInfo.textContent = "Solo formato .PDF • Tamaño máximo 15 MB";
+          } else {
+            mostrarAlerta(mensaje, `Error: ${res.error}`, "error");
+          }
+        } catch (err) {
+          mostrarAlerta(mensaje, err.message || "Error de red al conectar con Google Drive.", "error");
+        } finally {
+          btnSubir.disabled = false;
+        }
+      };
+      reader.readAsDataURL(archivoSeleccionado);
+    }
+
+    function agregarAlHistorial(res) {
+      historialVacio.classList.add("hidden");
+      listaHistorial.classList.remove("hidden");
+      const li = document.createElement("li");
+      li.innerHTML = `
+        <div>
+          <strong>${res.nombreGuardado}</strong><br>
+          <small style="color:#64748b">${res.ruta} • ${res.hora} (${res.accionRealizada})</small>
+        </div>
+        <a href="${res.url}" target="_blank" rel="noopener">Ver PDF ↗</a>
+      `;
+      listaHistorial.prepend(li);
+    }
+
+    // --- MÓDULO VISOR CON NAVEGADOR DE ÁRBOL JERÁRQUICO ---
+    const filtroVisorSede = document.getElementById("filtroVisorSede");
+    const filtroVisorTipo = document.getElementById("filtroVisorTipo");
+    const filtroVisorTexto = document.getElementById("filtroVisorTexto");
+    const listaDocumentosVisor = document.getElementById("listaDocumentosVisor");
+    const visorEstado = document.getElementById("visorEstado");
+    const visorPlaceholder = document.getElementById("visorPlaceholder");
+    const pdfCanvasContainer = document.getElementById("pdfCanvasContainer");
+    const visorTituloDoc = document.getElementById("visorTituloDoc");
+
+    const btnRotarIzq = document.getElementById("btnRotarIzq");
+    const btnRotarDer = document.getElementById("btnRotarDer");
+    const btnZoomMenos = document.getElementById("btnZoomMenos");
+    const btnZoomMas = document.getElementById("btnZoomMas");
+    const lblZoom = document.getElementById("lblZoom");
+    const btnImprimirPdf = document.getElementById("btnImprimirPdf");
+    const btnDescargarPdf = document.getElementById("btnDescargarPdf");
+    const btnEliminarPdf = document.getElementById("btnEliminarPdf");
+
+    function inicializarFiltrosVisor() {
+      filtroVisorSede.innerHTML = '<option value="">Todas las sedes</option>';
+      const sedesFiltro = sesionActual.sedeAsignada === "TODAS" ? SEDES_OPERATIVAS : [sesionActual.sedeAsignada];
+      sedesFiltro.forEach(s => {
+        const opt = document.createElement("option");
+        opt.value = s;
+        opt.textContent = s;
+        filtroVisorSede.appendChild(opt);
+      });
+
+      filtroVisorTipo.innerHTML = '<option value="">Todos los tipos</option>';
+      tiposDocumento.forEach(t => {
+        const opt = document.createElement("option");
+        opt.value = t.nombre;
+        opt.textContent = t.nombre;
+        filtroVisorTipo.appendChild(opt);
+      });
+    }
+
+    document.getElementById("btnRefrescarVisor").addEventListener("click", cargarDocumentosVisor);
+    filtroVisorSede.addEventListener("change", () => {
+      renderizarListaVisor();
+      sincronizarBotonDriveSoloVista(filtroVisorSede.value, filtroVisorTipo.value);
+    });
+    filtroVisorTipo.addEventListener("change", () => {
+      renderizarListaVisor();
+      sincronizarBotonDriveSoloVista(filtroVisorSede.value, filtroVisorTipo.value);
+    });
+    filtroVisorTexto.addEventListener("input", renderizarListaVisor);
+
+    async function cargarDocumentosVisor() {
+      mostrarAlerta(visorEstado, "Consultando documentos registrados...", "info");
+      listaDocumentosVisor.innerHTML = "";
+
+      try {
+        const data = await llamarBackend({
+          accion: "listar_documentos",
+          usuario: sesionActual.usuario,
+          clave: sesionActual.clave
+        });
+        if (!data.ok) {
+          mostrarAlerta(visorEstado, data.error, "error");
+          return;
+        }
+        documentosVisorCache = data.documentos || [];
+        visorEstado.classList.add("hidden");
+        renderizarListaVisor();
+      } catch (err) {
+        mostrarAlerta(visorEstado, err.message || "Error al cargar el listado de documentos.", "error");
+      }
+    }
+
+    function renderizarListaVisor() {
+      const fSede = filtroVisorSede.value;
+      const fTipo = filtroVisorTipo.value;
+      const fTexto = filtroVisorTexto.value.trim().toLowerCase();
+
+      const filtrados = documentosVisorCache.filter(d => {
+        if (fSede && d.sede !== fSede) return false;
+        if (fTipo && d.tipoDocumento !== fTipo) return false;
+        if (fTexto) {
+          const bloque = `${d.archivo} ${d.sede} ${d.tipoDocumento} ${d.nivel} ${d.fechaAsistencia} ${d.nombreUsuario}`.toLowerCase();
+          if (!bloque.includes(fTexto)) return false;
+        }
+        return true;
+      });
+
+      listaDocumentosVisor.innerHTML = "";
+      if (!filtrados.length) {
+        listaDocumentosVisor.innerHTML = '<p style="color:#64748b;font-size:0.86rem;padding:12px;">No se encontraron documentos con esos filtros.</p>';
+        return;
+      }
+
+      // Barra superior del árbol con contador total y botones Expandir / Contraer
+      const toolbar = document.createElement("div");
+      toolbar.className = "tree-toolbar";
+      toolbar.innerHTML = `
+        <span><strong>${filtrados.length}</strong> archivo(s)</span>
+        <div class="tree-toolbar-btns">
+          <button type="button" class="tree-mini-btn" id="btnExpandirArbol">+ Expandir</button>
+          <button type="button" class="tree-mini-btn" id="btnContraerArbol">− Contraer</button>
+        </div>
+      `;
+      listaDocumentosVisor.appendChild(toolbar);
+
+      // Construir jerarquía: Tipo -> Sede -> [Nivel] -> [Perfil] -> [Fecha] -> Documentos
+      const raiz = { hijos: {}, docs: [], total: 0 };
+
+      filtrados.forEach(doc => {
+        const rutaCarpetas = [doc.tipoDocumento || "SIN TIPO", doc.sede || "SIN SEDE"];
+
+        if (doc.nivel && doc.nivel !== "-") {
+          if (doc.nivel.includes(" - ")) {
+            const partes = doc.nivel.split(" - ");
+            rutaCarpetas.push(partes[0].trim());
+            rutaCarpetas.push(partes.slice(1).join(" - ").trim());
+          } else {
+            rutaCarpetas.push(doc.nivel.trim());
+          }
+        }
+
+        if (doc.fechaAsistencia && doc.fechaAsistencia !== "-") {
+          rutaCarpetas.push(doc.fechaAsistencia.trim());
+        }
+
+        let nodoActual = raiz;
+        nodoActual.total++;
+
+        rutaCarpetas.forEach(nombreCarpeta => {
+          if (!nodoActual.hijos[nombreCarpeta]) {
+            nodoActual.hijos[nombreCarpeta] = {
+              nombre: nombreCarpeta,
+              hijos: {},
+              docs: [],
+              total: 0
+            };
+          }
+          nodoActual = nodoActual.hijos[nombreCarpeta];
+          nodoActual.total++;
+        });
+
+        nodoActual.docs.push(doc);
+      });
+
+      const expandirPorDefecto = Boolean(fSede || fTexto || filtrados.length <= 15);
+
+      function crearElementoNodo(nodo, profundidad) {
+        const contenedor = document.createElement("div");
+        contenedor.className = "tree-node" + (expandirPorDefecto || profundidad === 0 ? " open" : "");
+
+        const filaCarpeta = document.createElement("div");
+        filaCarpeta.className = "tree-folder-row";
+        const icono = profundidad === 0 ? "📁" : (profundidad === 1 ? "📍" : "📂");
+
+        filaCarpeta.innerHTML = `
+          <span class="tree-arrow">▶</span>
+          <span>${icono}</span>
+          <span class="tree-folder-label" title="${nodo.nombre}">${nodo.nombre}</span>
+          <span class="tree-count">${nodo.total}</span>
+        `;
+
+        filaCarpeta.addEventListener("click", () => {
+          contenedor.classList.toggle("open");
+        });
+
+        const contenedorHijos = document.createElement("div");
+        contenedorHijos.className = "tree-children";
+
+        Object.keys(nodo.hijos).sort().forEach(clave => {
+          contenedorHijos.appendChild(crearElementoNodo(nodo.hijos[clave], profundidad + 1));
+        });
+
+        nodo.docs.forEach(doc => {
+          const itemDoc = document.createElement("div");
+          itemDoc.className = "tree-file-item";
+          if (docSeleccionadoActual && docSeleccionadoActual.fileId === doc.fileId) {
+            itemDoc.classList.add("selected");
+          }
+
+          itemDoc.innerHTML = `
+            <div class="tree-file-name">📄 ${doc.archivo}</div>
+            <div class="tree-file-sub">${doc.fechaHora} • ${doc.nombreUsuario}</div>
+          `;
+
+          itemDoc.addEventListener("click", (e) => {
+            e.stopPropagation();
+            document.querySelectorAll(".tree-file-item").forEach(el => el.classList.remove("selected"));
+            itemDoc.classList.add("selected");
+            cargarDocumentoEnVisorInteractivo(doc);
+          });
+
+          contenedorHijos.appendChild(itemDoc);
+        });
+
+        contenedor.appendChild(filaCarpeta);
+        contenedor.appendChild(contenedorHijos);
+        return contenedor;
+      }
+
+      const arbolContainer = document.createElement("div");
+      Object.keys(raiz.hijos).sort().forEach(claveTipo => {
+        arbolContainer.appendChild(crearElementoNodo(raiz.hijos[claveTipo], 0));
+      });
+      listaDocumentosVisor.appendChild(arbolContainer);
+
+      document.getElementById("btnExpandirArbol").addEventListener("click", () => {
+        arbolContainer.querySelectorAll(".tree-node").forEach(n => n.classList.add("open"));
+      });
+      document.getElementById("btnContraerArbol").addEventListener("click", () => {
+        arbolContainer.querySelectorAll(".tree-node").forEach(n => n.classList.remove("open"));
+      });
+    }
+
+    function habilitarControlesVisor(habilitar) {
+      const puedeEliminar = sesionActual && sesionActual.permisos && sesionActual.permisos.eliminar;
+      [btnRotarIzq, btnRotarDer, btnZoomMenos, btnZoomMas, btnImprimirPdf, btnDescargarPdf].forEach(b => {
+        b.disabled = !habilitar;
+      });
+      btnEliminarPdf.disabled = !(habilitar && puedeEliminar);
+    }
+
+    async function cargarDocumentoEnVisorInteractivo(doc) {
+      docSeleccionadoActual = doc;
+      habilitarControlesVisor(false);
+      visorTituloDoc.textContent = doc.archivo;
+      pdfCanvasContainer.classList.add("hidden");
+      visorPlaceholder.classList.remove("hidden");
+      visorPlaceholder.innerHTML = `<p>Descargando y renderizando <strong>${doc.archivo}</strong>...</p>`;
+
+      if (pdfBlobUrlActual) {
+        URL.revokeObjectURL(pdfBlobUrlActual);
+        pdfBlobUrlActual = null;
+      }
+
+      if (!doc.fileId) {
+        visorPlaceholder.innerHTML = `<p style="color:#fca5a5;">Este registro no tiene un ID de Google Drive válido en la bitácora.</p>`;
+        return;
+      }
+
+      try {
+        const data = await llamarBackend({
+          accion: "obtener_pdf_base64",
+          usuario: sesionActual.usuario,
+          clave: sesionActual.clave,
+          fileId: doc.fileId
+        });
+
+        if (!data.ok || !data.base64) {
+          visorPlaceholder.innerHTML = `<p style="color:#fca5a5;">Error del servidor: ${data.error || "No se recibió el contenido del PDF."}</p>`;
+          return;
+        }
+
+        const binaryString = atob(data.base64);
+        const len = binaryString.length;
+        const bytes = new Uint8Array(len);
+        for (let i = 0; i < len; i++) {
+          bytes[i] = binaryString.charCodeAt(i);
+        }
+
+        const limiteBusqueda = Math.min(bytes.length, 1024);
+        let inicioPdf = -1;
+        for (let i = 0; i <= limiteBusqueda - 5; i++) {
+          if (
+            bytes[i] === 0x25 &&
+            bytes[i + 1] === 0x50 &&
+            bytes[i + 2] === 0x44 &&
+            bytes[i + 3] === 0x46 &&
+            bytes[i + 4] === 0x2D
+          ) {
+            inicioPdf = i;
+            break;
+          }
+        }
+
+        if (inicioPdf === -1) {
+          const muestra = String.fromCharCode(...bytes.slice(0, 12)).replace(/[^\x20-\x7E]/g, ".");
+          visorPlaceholder.innerHTML = `
+            <p style="color:#fca5a5;margin-bottom:8px;">
+              El archivo almacenado en Drive no contiene una estructura PDF válida (inicio: "${muestra}").
+            </p>
+            ${doc.url ? `<a href="${doc.url}" target="_blank" rel="noopener" class="btn-secondary">Revisar en Google Drive ↗</a>` : ""}
+          `;
+          return;
+        }
+
+        const bytesLimpios = inicioPdf > 0 ? bytes.subarray(inicioPdf) : bytes;
+
+        const blob = new Blob([bytesLimpios], { type: "application/pdf" });
+        pdfBlobUrlActual = URL.createObjectURL(blob);
+        pdfNombreActual = data.nombre || doc.archivo;
+
+        const loadingTask = pdfjsLib.getDocument({
+          data: bytesLimpios.slice(0),
+          disableWorker: true
+        });
+        pdfDocActual = await loadingTask.promise;
+
+        visorPlaceholder.classList.add("hidden");
+        pdfCanvasContainer.classList.remove("hidden");
+
+        rotacionActual = 0;
+        const primeraPagina = await pdfDocActual.getPage(1);
+        const viewportBase = primeraPagina.getViewport({ scale: 1 });
+        const anchoDisponible = pdfCanvasContainer.clientWidth - 48;
+        escalaActual = anchoDisponible > 200
+          ? Math.min(1.5, Math.max(0.7, Math.round((anchoDisponible / viewportBase.width) * 100) / 100))
+          : 1.15;
+        lblZoom.textContent = `${Math.round(escalaActual * 100)}%`;
+
+        habilitarControlesVisor(true);
+        await renderizarTodasLasPaginas();
+
+      } catch (err) {
+        visorPlaceholder.innerHTML = `
+          <p style="color:#fca5a5;margin-bottom:8px;">No se pudo renderizar el documento PDF (${err.message || "Error de lectura"}).</p>
+          ${doc.url ? `<a href="${doc.url}" target="_blank" rel="noopener" class="btn-secondary">Abrir directamente en Google Drive ↗</a>` : ""}
+        `;
+      }
+    }
+
+    async function renderizarTodasLasPaginas() {
+      if (!pdfDocActual) return;
+      pdfCanvasContainer.innerHTML = "";
+
+      for (let num = 1; num <= pdfDocActual.numPages; num++) {
+        const page = await pdfDocActual.getPage(num);
+        const viewport = page.getViewport({ scale: escalaActual, rotation: rotacionActual });
+
+        const canvas = document.createElement("canvas");
+        canvas.className = "pdf-page-canvas";
+        const ctx = canvas.getContext("2d");
+        canvas.height = viewport.height;
+        canvas.width = viewport.width;
+
+        pdfCanvasContainer.appendChild(canvas);
+
+        await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+      }
+    }
+
+    btnRotarIzq.addEventListener("click", async () => {
+      rotacionActual = (rotacionActual - 90 + 360) % 360;
+      await renderizarTodasLasPaginas();
+    });
+
+    btnRotarDer.addEventListener("click", async () => {
+      rotacionActual = (rotacionActual + 90) % 360;
+      await renderizarTodasLasPaginas();
+    });
+
+    btnZoomMenos.addEventListener("click", async () => {
+      if (escalaActual <= 0.5) return;
+      escalaActual = Math.round((escalaActual - 0.15) * 100) / 100;
+      lblZoom.textContent = `${Math.round(escalaActual * 100)}%`;
+      await renderizarTodasLasPaginas();
+    });
+
+    btnZoomMas.addEventListener("click", async () => {
+      if (escalaActual >= 2.5) return;
+      escalaActual = Math.round((escalaActual + 0.15) * 100) / 100;
+      lblZoom.textContent = `${Math.round(escalaActual * 100)}%`;
+      await renderizarTodasLasPaginas();
+    });
+
+    btnDescargarPdf.addEventListener("click", () => {
+      if (!pdfBlobUrlActual) return;
+      const a = document.createElement("a");
+      a.href = pdfBlobUrlActual;
+      a.download = pdfNombreActual || "documento.pdf";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    });
+
+    btnImprimirPdf.addEventListener("click", () => {
+      if (!pdfBlobUrlActual) return;
+      const printFrame = document.createElement("iframe");
+      printFrame.style.display = "none";
+      printFrame.src = pdfBlobUrlActual;
+      document.body.appendChild(printFrame);
+      printFrame.onload = () => {
+        printFrame.contentWindow.focus();
+        printFrame.contentWindow.print();
+      };
+    });
+
+    btnEliminarPdf.addEventListener("click", async () => {
+      if (!docSeleccionadoActual || !docSeleccionadoActual.fileId) return;
+      if (!sesionActual.permisos.eliminar) {
+        alert("Su rol no tiene permisos para eliminar documentos.");
+        return;
+      }
+
+      const confirmar = confirm(
+        `¿Estás seguro de eliminar el archivo?\n\n"${docSeleccionadoActual.archivo}"\n\nSe enviará a la papelera de Google Drive y se quitará del listado.`
+      );
+      if (!confirmar) return;
+
+      habilitarControlesVisor(false);
+      visorTituloDoc.textContent = "Eliminando archivo...";
+
+      try {
+        const data = await llamarBackend({
+          accion: "eliminar_documento",
+          usuario: sesionActual.usuario,
+          clave: sesionActual.clave,
+          fileId: docSeleccionadoActual.fileId
+        });
+
+        if (!data.ok) {
+          alert(`Error al eliminar: ${data.error}`);
+          habilitarControlesVisor(true);
+          visorTituloDoc.textContent = docSeleccionadoActual.archivo;
+          return;
+        }
+
+        if (pdfBlobUrlActual) {
+          URL.revokeObjectURL(pdfBlobUrlActual);
+          pdfBlobUrlActual = null;
+        }
+        pdfDocActual = null;
+        docSeleccionadoActual = null;
+
+        pdfCanvasContainer.innerHTML = "";
+        pdfCanvasContainer.classList.add("hidden");
+        visorPlaceholder.classList.remove("hidden");
+        visorPlaceholder.innerHTML = `<p style="color:#86efac;">${data.mensaje}</p>`;
+        visorTituloDoc.textContent = "Ningún documento seleccionado";
+
+        await cargarDocumentosVisor();
+      } catch (err) {
+        alert(err.message || "Error de red al intentar eliminar el documento.");
+        habilitarControlesVisor(true);
+      }
+    });
+
+    // --- MÓDULO REPORTES ---
+    const reporteEstado = document.getElementById("reporteEstado");
+    const filtroReporteSede = document.getElementById("filtroReporteSede");
+    const filtroReporteEstado = document.getElementById("filtroReporteEstado");
+    const theadReporte = document.getElementById("theadReporte");
+    const tbodyReporte = document.getElementById("tbodyReporte");
+    const tfootReporte = document.getElementById("tfootReporte");
+    const subtituloReporte = document.getElementById("subtituloReporte");
+
+    document.getElementById("btnRefrescarReporte").addEventListener("click", cargarReporteAvance);
+    filtroReporteSede.addEventListener("input", renderizarTablaReporte);
+    filtroReporteEstado.addEventListener("change", renderizarTablaReporte);
+
+    async function cargarReporteAvance() {
+      mostrarAlerta(reporteEstado, "Calculando avance por sede, tipo documental, nivel, perfil y fechas...", "info");
+      try {
+        const data = await llamarBackend({
+          accion: "reporte_avance",
+          usuario: sesionActual.usuario,
+          clave: sesionActual.clave
+        });
+        if (!data.ok) {
+          mostrarAlerta(reporteEstado, data.error, "error");
+          return;
+        }
+
+        reporteDataCache = data;
+        reporteEstado.classList.add("hidden");
+        subtituloReporte.textContent = `Matriz consolidada con desglose por Nivel, Perfil y Fechas • Generado: ${data.generadoEn}`;
+        renderizarTablaReporte();
+      } catch (err) {
+        mostrarAlerta(reporteEstado, err.message || "Error al generar el reporte de avance.", "error");
+      }
+    }
+
+    function obtenerFilasReporteFiltradas() {
+      if (!reporteDataCache) return [];
+      const textoSede = filtroReporteSede.value.trim().toUpperCase();
+      const estadoFiltro = filtroReporteEstado.value;
+
+      return reporteDataCache.filas.filter(f => {
+        if (textoSede && !f.sede.includes(textoSede)) return false;
+        if (estadoFiltro === "CON_CARGA" && f.total === 0) return false;
+        if (estadoFiltro === "SIN_CARGA" && f.total > 0) return false;
+        return true;
+      });
+    }
+
+    function renderizarTablaReporte() {
+      if (!reporteDataCache) return;
+
+      const { estructuraTipos, filas } = reporteDataCache;
+      const filasFiltradas = obtenerFilasReporteFiltradas();
+
+      const totalGeneralDocs = filas.reduce((acc, f) => acc + f.total, 0);
+      const sedesConCarga = filas.filter(f => f.total > 0).length;
+      document.getElementById("kpiTotalDocs").textContent = totalGeneralDocs;
+      document.getElementById("kpiSedesActivas").textContent = `${sedesConCarga} / ${filas.length}`;
+      document.getElementById("kpiTiposActivos").textContent = estructuraTipos.length;
+
+      let tr1 = `<tr><th rowspan="4">SEDE OPERATIVA</th>`;
+      let tr2 = `<tr>`;
+      let tr3 = `<tr>`;
+      let tr4 = `<tr>`;
+
+      const columnasHojaOrdenadas = [];
+
+      estructuraTipos.forEach(et => {
+        if (!et.tieneNiveles) {
+          tr1 += `<th rowspan="4">${et.nombre}</th>`;
+          columnasHojaOrdenadas.push(et.columnas[0]);
+        } else {
+          tr1 += `<th colspan="${et.colspan}">${et.nombre}</th>`;
+          et.niveles.forEach(nd => {
+            tr2 += `<th colspan="${nd.colspan}">${nd.nivel}</th>`;
+            if (!nd.tienePerfiles) {
+              nd.perfiles[0].fechas.forEach(f => {
+                tr3 += `<th rowspan="2" style="background:#eff6ff;color:#1e3a8a;">${f}</th>`;
+              });
+            } else {
+              nd.perfiles.forEach(pd => {
+                tr3 += `<th colspan="${pd.colspan}">${pd.perfil}</th>`;
+                pd.fechas.forEach(f => {
+                  tr4 += `<th>${f}</th>`;
+                });
+              });
+            }
+          });
+          et.columnas.forEach(col => columnasHojaOrdenadas.push(col));
+        }
+      });
+
+      tr1 += `<th rowspan="4">TOTAL SEDE</th></tr>`;
+      tr2 += `</tr>`;
+      tr3 += `</tr>`;
+      tr4 += `</tr>`;
+      theadReporte.innerHTML = tr1 + tr2 + tr3 + tr4;
+
+      const totalesCol = {};
+      columnasHojaOrdenadas.forEach(c => { totalesCol[c.key] = 0; });
+      let granTotalFiltrado = 0;
+
+      if (!filasFiltradas.length) {
+        tbodyReporte.innerHTML = `<tr><td colspan="${columnasHojaOrdenadas.length + 2}" style="text-align:center;color:#64748b;padding:24px;">No hay sedes que coincidan con el filtro aplicado.</td></tr>`;
+      } else {
+        let bodyHtml = "";
+        filasFiltradas.forEach(f => {
+          bodyHtml += `<tr><td>${f.sede}</td>`;
+          columnasHojaOrdenadas.forEach(c => {
+            const cant = f.conteos[c.key] || 0;
+            totalesCol[c.key] += cant;
+            const clasePill = cant > 0 ? "count-pill count-positive" : "count-pill count-zero";
+            bodyHtml += `<td><span class="${clasePill}">${cant}</span></td>`;
+          });
+          granTotalFiltrado += f.total;
+          const claseTotal = f.total > 0 ? "count-pill count-total" : "count-pill count-zero";
+          bodyHtml += `<td><span class="${claseTotal}">${f.total}</span></td></tr>`;
+        });
+        tbodyReporte.innerHTML = bodyHtml;
+      }
+
+      let footHtml = `<tr><td>TOTAL GENERAL (${filasFiltradas.length} sedes)</td>`;
+      columnasHojaOrdenadas.forEach(c => {
+        footHtml += `<td>${totalesCol[c.key]}</td>`;
+      });
+      footHtml += `<td>${granTotalFiltrado}</td></tr>`;
+      tfootReporte.innerHTML = footHtml;
+    }
+
+    document.getElementById("btnExportarExcel").addEventListener("click", () => {
+      if (!reporteDataCache || !window.XLSX) return;
+
+      const { estructuraTipos, generadoEn, timestampArchivo, usuarioGenerador, ambito } = reporteDataCache;
+      const filasExportar = obtenerFilasReporteFiltradas();
+
+      const ahoraLocal = new Date();
+      const fechaHoraExport = ahoraLocal.toLocaleString("es-PE", { hour12: false });
+      const estadoTexto = document.getElementById("filtroReporteEstado").selectedOptions[0].text;
+      const filtroSedeTexto = filtroReporteSede.value.trim().toUpperCase() || "NINGUNO";
+
+      const bordeFino = {
+        top: { style: "thin", color: { rgb: "CBD5E1" } },
+        bottom: { style: "thin", color: { rgb: "CBD5E1" } },
+        left: { style: "thin", color: { rgb: "CBD5E1" } },
+        right: { style: "thin", color: { rgb: "CBD5E1" } }
+      };
+
+      const bordeCabecera = {
+        top: { style: "thin", color: { rgb: "FFFFFF" } },
+        bottom: { style: "thin", color: { rgb: "FFFFFF" } },
+        left: { style: "thin", color: { rgb: "FFFFFF" } },
+        right: { style: "thin", color: { rgb: "FFFFFF" } }
+      };
+
+      const estiloBanner = {
+        font: { name: "Calibri", sz: 13, bold: true, color: { rgb: "FFFFFF" } },
+        fill: { fgColor: { rgb: "0A355C" } },
+        alignment: { horizontal: "center", vertical: "center" }
+      };
+
+      const estiloMetaLabel = {
+        font: { name: "Calibri", sz: 9, bold: true, color: { rgb: "1E293B" } },
+        fill: { fgColor: { rgb: "E2E8F0" } },
+        border: bordeFino,
+        alignment: { horizontal: "left", vertical: "center" }
+      };
+
+      const estiloMetaVal = {
+        font: { name: "Calibri", sz: 9, color: { rgb: "0F172A" } },
+        fill: { fgColor: { rgb: "F8FAFC" } },
+        border: bordeFino,
+        alignment: { horizontal: "left", vertical: "center" }
+      };
+
+      const estiloThTipo = {
+        font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "FFFFFF" } },
+        fill: { fgColor: { rgb: "0F4C81" } },
+        border: bordeCabecera,
+        alignment: { horizontal: "center", vertical: "center", wrapText: true }
+      };
+
+      const estiloThSede = {
+        font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "FFFFFF" } },
+        fill: { fgColor: { rgb: "0A355C" } },
+        border: bordeCabecera,
+        alignment: { horizontal: "center", vertical: "center", wrapText: true }
+      };
+
+      const estiloThNivel = {
+        font: { name: "Calibri", sz: 9, bold: true, color: { rgb: "FFFFFF" } },
+        fill: { fgColor: { rgb: "1D4ED8" } },
+        border: bordeCabecera,
+        alignment: { horizontal: "center", vertical: "center" }
+      };
+
+      const estiloThPerfil = {
+        font: { name: "Calibri", sz: 9, bold: true, color: { rgb: "FFFFFF" } },
+        fill: { fgColor: { rgb: "3B82F6" } },
+        border: bordeCabecera,
+        alignment: { horizontal: "center", vertical: "center" }
+      };
+
+      const estiloThFecha = {
+        font: { name: "Calibri", sz: 9, bold: true, color: { rgb: "1E3A8A" } },
+        fill: { fgColor: { rgb: "DBEAFE" } },
+        border: bordeFino,
+        alignment: { horizontal: "center", vertical: "center" }
+      };
+
+      let totalColsTabla = 2;
+      estructuraTipos.forEach(et => { totalColsTabla += et.colspan; });
+      const ultimaColIdx = Math.max(totalColsTabla - 1, 6);
+
+      const filaBanner = Array(ultimaColIdx + 1).fill("");
+      filaBanner[0] = "REPORTE DE AVANCE DE CARGA DOCUMENTAL — EVALUACIÓN DOCENTE 2026 (CAPACITACIÓN)";
+
+      const aoa = [
+        filaBanner,
+        ["CÓDIGO DE REPORTE:", "RPT-AVANCE-CAP-ED2026", "", "FECHA Y HORA DE DESCARGA:", fechaHoraExport],
+        ["ÁMBITO DE CONSULTA:", ambito, "", "DATOS CONSULTADOS AL:", generadoEn],
+        ["GENERADO POR:", usuarioGenerador, "", "FILTRO APLICADO:", `${estadoTexto} (Sede: ${filtroSedeTexto})`],
+        []
+      ];
+
+      const rowTipo = ["SEDE OPERATIVA"];
+      const rowNivel = [""];
+      const rowPerfil = [""];
+      const rowFecha = [""];
+      const merges = [
+        { s: { r: 0, c: 0 }, e: { r: 0, c: ultimaColIdx } },
+        { s: { r: 5, c: 0 }, e: { r: 8, c: 0 } }
+      ];
+
+      const columnasHoja = [];
+      let colIdx = 1;
+
+      estructuraTipos.forEach(et => {
+        if (!et.tieneNiveles) {
+          rowTipo.push(et.nombre);
+          rowNivel.push("");
+          rowPerfil.push("");
+          rowFecha.push("");
+          merges.push({ s: { r: 5, c: colIdx }, e: { r: 8, c: colIdx } });
+          columnasHoja.push(et.columnas[0]);
+          colIdx += 1;
+        } else {
+          const inicioTipo = colIdx;
+          et.niveles.forEach(nd => {
+            const inicioNivel = colIdx;
+            if (!nd.tienePerfiles) {
+              nd.perfiles[0].fechas.forEach(f => {
+                rowTipo.push(colIdx === inicioTipo ? et.nombre : "");
+                rowNivel.push(colIdx === inicioNivel ? nd.nivel : "");
+                rowPerfil.push(f);
+                rowFecha.push("");
+                merges.push({ s: { r: 7, c: colIdx }, e: { r: 8, c: colIdx } });
+                colIdx += 1;
+              });
+            } else {
+              nd.perfiles.forEach(pd => {
+                const inicioPerfil = colIdx;
+                pd.fechas.forEach((f, idxF) => {
+                  rowTipo.push(colIdx === inicioTipo ? et.nombre : "");
+                  rowNivel.push(colIdx === inicioNivel ? nd.nivel : "");
+                  rowPerfil.push(idxF === 0 ? pd.perfil : "");
+                  rowFecha.push(f);
+                  colIdx += 1;
+                });
+                if (pd.colspan > 1) {
+                  merges.push({ s: { r: 7, c: inicioPerfil }, e: { r: 7, c: colIdx - 1 } });
+                }
+              });
+            }
+            if (nd.colspan > 1) {
+              merges.push({ s: { r: 6, c: inicioNivel }, e: { r: 6, c: colIdx - 1 } });
+            }
+          });
+          if (et.colspan > 1) {
+            merges.push({ s: { r: 5, c: inicioTipo }, e: { r: 5, c: colIdx - 1 } });
+          }
+          et.columnas.forEach(c => columnasHoja.push(c));
+        }
+      });
+
+      const colTotalIdx = colIdx;
+      rowTipo.push("TOTAL SEDE");
+      rowNivel.push("");
+      rowPerfil.push("");
+      rowFecha.push("");
+      merges.push({ s: { r: 5, c: colTotalIdx }, e: { r: 8, c: colTotalIdx } });
+
+      aoa.push(rowTipo, rowNivel, rowPerfil, rowFecha);
+
+      const totalesCol = {};
+      columnasHoja.forEach(c => { totalesCol[c.key] = 0; });
+      let granTotal = 0;
+
+      filasExportar.forEach(f => {
+        const filaExcel = [f.sede];
+        columnasHoja.forEach(c => {
+          const cant = f.conteos[c.key] || 0;
+          totalesCol[c.key] += cant;
+          filaExcel.push(cant);
+        });
+        granTotal += f.total;
+        filaExcel.push(f.total);
+        aoa.push(filaExcel);
+      });
+
+      const filaTotalesExcel = [`TOTAL GENERAL (${filasExportar.length} sedes)`];
+      columnasHoja.forEach(c => filaTotalesExcel.push(totalesCol[c.key]));
+      filaTotalesExcel.push(granTotal);
+      aoa.push(filaTotalesExcel);
+
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      ws["!merges"] = merges;
+
+      const filaInicioDatos = 9;
+      const filaTotalIdx = filaInicioDatos + filasExportar.length;
+
+      for (let r = 0; r <= filaTotalIdx; r++) {
+        for (let c = 0; c <= ultimaColIdx; c++) {
+          const ref = XLSX.utils.encode_cell({ r, c });
+          if (!ws[ref]) ws[ref] = { t: "s", v: "" };
+
+          if (r === 0) { ws[ref].s = estiloBanner; continue; }
+          if (r >= 1 && r <= 3) {
+            if (c === 0 || c === 3) ws[ref].s = estiloMetaLabel;
+            else if (c === 1 || c === 4) ws[ref].s = estiloMetaVal;
+            continue;
+          }
+          if (r === 4) continue;
+
+          if (r === 5) {
+            ws[ref].s = (c === 0 || c === colTotalIdx) ? estiloThSede : estiloThTipo;
+            continue;
+          }
+          if (r === 6) {
+            ws[ref].s = (c === 0 || c === colTotalIdx) ? estiloThSede : (rowNivel[c] !== "" || ws[ref].v !== "" ? estiloThNivel : estiloThTipo);
+            continue;
+          }
+          if (r === 7) {
+            if (c === 0 || c === colTotalIdx) { ws[ref].s = estiloThSede; continue; }
+            const colMeta = columnasHoja[c - 1];
+            if (!colMeta || colMeta.nivel === "-") ws[ref].s = estiloThTipo;
+            else if (colMeta.perfil === "-") ws[ref].s = estiloThFecha;
+            else ws[ref].s = estiloThPerfil;
+            continue;
+          }
+          if (r === 8) {
+            if (c === 0 || c === colTotalIdx) { ws[ref].s = estiloThSede; continue; }
+            const colMeta = columnasHoja[c - 1];
+            ws[ref].s = (!colMeta || colMeta.nivel === "-") ? estiloThTipo : estiloThFecha;
+            continue;
+          }
+
+          if (r === filaTotalIdx && c <= colTotalIdx) {
+            ws[ref].s = {
+              font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "0A355C" } },
+              fill: { fgColor: { rgb: "CBD5E1" } },
+              border: {
+                top: { style: "medium", color: { rgb: "0F4C81" } },
+                bottom: { style: "double", color: { rgb: "0F4C81" } },
+                left: { style: "thin", color: { rgb: "94A3B8" } },
+                right: { style: "thin", color: { rgb: "94A3B8" } }
+              },
+              alignment: { horizontal: c === 0 ? "left" : "center", vertical: "center" }
+            };
+            continue;
+          }
+
+          if (r >= filaInicioDatos && r < filaTotalIdx && c <= colTotalIdx) {
+            const esFilaPar = (r % 2 === 0);
+            const valorNum = Number(ws[ref].v || 0);
+
+            if (c === 0) {
+              ws[ref].s = {
+                font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "1E293B" } },
+                fill: { fgColor: { rgb: esFilaPar ? "F8FAFC" : "FFFFFF" } },
+                border: bordeFino,
+                alignment: { horizontal: "left", vertical: "center" }
+              };
+            } else if (c === colTotalIdx) {
+              ws[ref].s = {
+                font: { name: "Calibri", sz: 10, bold: true, color: { rgb: valorNum > 0 ? "1E40AF" : "94A3B8" } },
+                fill: { fgColor: { rgb: valorNum > 0 ? "DBEAFE" : "F1F5F9" } },
+                border: bordeFino,
+                alignment: { horizontal: "center", vertical: "center" }
+              };
+            } else {
+              ws[ref].s = {
+                font: {
+                  name: "Calibri",
+                  sz: 10,
+                  bold: valorNum > 0,
+                  color: { rgb: valorNum > 0 ? "166534" : "94A3B8" }
+                },
+                fill: {
+                  fgColor: { rgb: valorNum > 0 ? "DCFCE7" : (esFilaPar ? "F8FAFC" : "FFFFFF") }
+                },
+                border: bordeFino,
+                alignment: { horizontal: "center", vertical: "center" }
+              };
+            }
+          }
+        }
+      }
+
+      const wsrows = [{ hpt: 28 }, { hpt: 19 }, { hpt: 19 }, { hpt: 19 }, { hpt: 10 }, { hpt: 26 }, { hpt: 22 }, { hpt: 22 }, { hpt: 22 }];
+      for (let i = 0; i < filasExportar.length; i++) wsrows.push({ hpt: 20 });
+      wsrows.push({ hpt: 24 });
+      ws["!rows"] = wsrows;
+
+      const wscols = [{ wch: 32 }];
+      columnasHoja.forEach(() => wscols.push({ wch: 15 }));
+      wscols.push({ wch: 14 });
+      ws["!cols"] = wscols;
+
+      ws["!freeze"] = { xSplit: 1, ySplit: 9 };
+
+      XLSX.utils.book_append_sheet(wb, ws, "Avance_ED2026");
+
+      const tagDescarga = timestampArchivo || ahoraLocal.toISOString().replace(/[-:T]/g, "").slice(0, 15);
+      XLSX.writeFile(wb, `RPT_Avance_Documental_ED2026_${tagDescarga}.xlsx`);
+    });
+
+    // --- MÓDULO GESTIÓN DE USUARIOS Y PERMISOS ---
+    function poblarSelectSedesUsuario() {
+      const sel = document.getElementById("uSede");
+      sel.innerHTML = '<option value="TODAS">TODAS (Ámbito Nacional)</option>';
+      SEDES_OPERATIVAS.forEach(s => {
+        const opt = document.createElement("option");
+        opt.value = s;
+        opt.textContent = s;
+        sel.appendChild(opt);
+      });
+    }
+
+    document.getElementById("btnRefrescarUsuarios").addEventListener("click", cargarGestionUsuarios);
+
+    async function cargarGestionUsuarios() {
+      const msgUsers = document.getElementById("mensajeUsuario");
+      const tbodyUsers = document.getElementById("tbodyUsuarios");
+      tbodyUsers.innerHTML = '<tr><td colspan="6">Cargando usuarios y permisos...</td></tr>';
+
+      try {
+        const data = await llamarBackend({
+          accion: "listar_usuarios_roles",
+          usuario: sesionActual.usuario,
+          clave: sesionActual.clave
+        });
+
+        if (!data.ok) {
+          mostrarAlerta(msgUsers, data.error, "error");
+          return;
+        }
+
+        rolesMatrizCache = data.rolesMatriz || [];
+        renderizarMatrizPermisos(rolesMatrizCache);
+        renderizarTablaUsuarios(data.usuarios || []);
+      } catch (err) {
+        mostrarAlerta(msgUsers, err.message || "Error al cargar usuarios.", "error");
+      }
+    }
+
+    function renderizarMatrizPermisos(matriz) {
+      const tbody = document.getElementById("tbodyPermisosRoles");
+      tbody.innerHTML = "";
+
+      matriz.forEach((r, idx) => {
+        const esAdmin = r.rol === "ADMINISTRADOR";
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${r.rol}</td>
+          <td><input type="checkbox" data-idx="${idx}" data-perm="dashboard" ${r.dashboard ? "checked" : ""}></td>
+          <td><input type="checkbox" data-idx="${idx}" data-perm="cargar" ${r.cargar ? "checked" : ""}></td>
+          <td><input type="checkbox" data-idx="${idx}" data-perm="visor" ${r.visor ? "checked" : ""}></td>
+          <td><input type="checkbox" data-idx="${idx}" data-perm="eliminar" ${r.eliminar ? "checked" : ""}></td>
+          <td><input type="checkbox" data-idx="${idx}" data-perm="reportes" ${r.reportes ? "checked" : ""}></td>
+          <td><input type="checkbox" data-idx="${idx}" data-perm="usuarios" ${r.usuarios ? "checked" : ""} ${esAdmin ? "disabled" : ""}></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    document.getElementById("btnGuardarPermisosRoles").addEventListener("click", async () => {
+      const msgPerm = document.getElementById("mensajePermisosRoles");
+      const checks = document.querySelectorAll("#tbodyPermisosRoles input[type='checkbox']");
+
+      checks.forEach(chk => {
+        const idx = Number(chk.dataset.idx);
+        const perm = chk.dataset.perm;
+        if (rolesMatrizCache[idx]) {
+          rolesMatrizCache[idx][perm] = chk.checked;
+        }
+      });
+
+      mostrarAlerta(msgPerm, "Guardando matriz de permisos...", "info");
+
+      try {
+        const res = await llamarBackend({
+          accion: "guardar_permisos_roles",
+          usuario: sesionActual.usuario,
+          clave: sesionActual.clave,
+          rolesMatriz: rolesMatrizCache
+        });
+
+        if (res.ok) {
+          mostrarAlerta(msgPerm, res.mensaje, "success");
+          rolesMatrizCache = res.rolesMatriz || rolesMatrizCache;
+          const miRol = rolesMatrizCache.find(m => m.rol === sesionActual.rol);
+          if (miRol) {
+            sesionActual.permisos = miRol;
+            iniciarInterfazUsuario();
+            cambiarPestana("usuarios");
+          }
+        } else {
+          mostrarAlerta(msgPerm, res.error, "error");
+        }
+      } catch (err) {
+        mostrarAlerta(msgPerm, err.message || "Error al guardar permisos.", "error");
+      }
+    });
+
+    function renderizarTablaUsuarios(usuarios) {
+      const tbody = document.getElementById("tbodyUsuarios");
+      tbody.innerHTML = "";
+
+      usuarios.forEach(u => {
+        const tr = document.createElement("tr");
+        const estadoBadge = u.activo === "SI"
+          ? '<span class="badge green">ACTIVO</span>'
+          : '<span class="badge red">INACTIVO</span>';
+
+        tr.innerHTML = `
+          <td><strong>${u.usuario}</strong></td>
+          <td>${u.nombre}</td>
+          <td><span class="badge blue">${u.rol}</span></td>
+          <td>${u.sede}</td>
+          <td>${estadoBadge}</td>
+          <td><button type="button" class="btn-secondary" style="padding:4px 10px;font-size:0.78rem;">Editar</button></td>
+        `;
+
+        tr.querySelector("button").addEventListener("click", () => {
+          document.getElementById("uUsuario").value = u.usuario;
+          document.getElementById("uClave").value = u.clave;
+          document.getElementById("uNombre").value = u.nombre;
+          document.getElementById("uRol").value = u.rol;
+          document.getElementById("uSede").value = u.sede;
+          document.getElementById("uActivo").value = u.activo;
+        });
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    document.getElementById("formUsuario").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const msgUser = document.getElementById("mensajeUsuario");
+      const btnSave = document.getElementById("btnGuardarUsuario");
+
+      btnSave.disabled = true;
+      mostrarAlerta(msgUser, "Guardando usuario...", "info");
+
+      try {
+        const res = await llamarBackend({
+          accion: "guardar_usuario",
+          usuario: sesionActual.usuario,
+          clave: sesionActual.clave,
+          uUsuario: document.getElementById("uUsuario").value.trim(),
+          uClave: document.getElementById("uClave").value.trim(),
+          uNombre: document.getElementById("uNombre").value.trim(),
+          uRol: document.getElementById("uRol").value,
+          uSede: document.getElementById("uSede").value,
+          uActivo: document.getElementById("uActivo").value
+        });
+
+        if (res.ok) {
+          mostrarAlerta(msgUser, res.mensaje, "success");
+          document.getElementById("formUsuario").reset();
+          await cargarGestionUsuarios();
+        } else {
+          mostrarAlerta(msgUser, res.error, "error");
+        }
+      } catch (err) {
+        mostrarAlerta(msgUser, err.message || "Error al guardar usuario.", "error");
+      } finally {
+        btnSave.disabled = false;
+      }
+    });
+
+    function mostrarAlerta(el, texto, tipo) {
+      el.textContent = texto;
+      el.className = `alert ${tipo}`;
+    }
+
+    // --- RESTAURAR SESIÓN SEGURA ---
+    try {
+      const sesionGuardada = sessionStorage.getItem(STORAGE_KEY);
+      if (sesionGuardada) {
+        const parsed = JSON.parse(sesionGuardada);
+        if (parsed && parsed.usuario && parsed.clave) {
+          sesionActual = parsed;
+          iniciarInterfazUsuario();
+          llamarBackend({
+            accion: "get_tipos",
+            usuario: sesionActual.usuario,
+            clave: sesionActual.clave
+          }).then(data => {
+            if (data.ok) {
+              tiposDocumento = data.tiposDocumento;
+              sesionActual.rol = data.rol || sesionActual.rol;
+              sesionActual.permisos = data.permisos || sesionActual.permisos;
+              if (data.urlCarpetaDrive) {
+                sesionActual.urlCarpetaDrive = data.urlCarpetaDrive;
+                btnCarpetaDriveVista.href = data.urlCarpetaDrive;
+              }
+              renderizarTiposDocumento();
+              inicializarFiltrosVisor();
+            }
+          }).catch(() => {});
+        } else {
+          sessionStorage.removeItem(STORAGE_KEY);
+        }
+      }
+    } catch (e) {
+      sessionStorage.removeItem(STORAGE_KEY);
+    }
+  </script>
 </body>
 </html>
