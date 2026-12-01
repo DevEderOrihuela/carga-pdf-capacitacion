@@ -144,14 +144,14 @@
     <p style="margin:0 0 18px;color:var(--muted);font-size:13px;">Ingrese sus credenciales para acceder al repositorio DIGITALIZACION.</p>
     <div class="form-group">
       <label>Usuario</label>
-      <input type="text" id="inpUser" placeholder="Ej. rsanchez" />
+      <input type="text" id="inpUser" placeholder="Ej. rsanchez" onkeydown="if(event.key==='Enter') iniciarSesion()" />
     </div>
     <div class="form-group">
       <label>Contraseña</label>
-      <input type="password" id="inpPass" placeholder="••••••••" />
+      <input type="password" id="inpPass" placeholder="••••••••" onkeydown="if(event.key==='Enter') iniciarSesion()" />
     </div>
     <button id="btnLogin" class="btn-primary" onclick="iniciarSesion()">Ingresar al Sistema</button>
-    <div id="loginMsg" style="color:#b91c1c;font-size:12.5px;margin-top:10px;"></div>
+    <div id="loginMsg" style="color:#b91c1c;font-size:12.5px;margin-top:10px;font-weight:600;"></div>
   </div>
 </div>
 
@@ -302,7 +302,11 @@
   window.onload = function() {
     const saved = sessionStorage.getItem('SGD_DIGITALIZACION_SESSION');
     if (saved) {
-      aplicarSesion(JSON.parse(saved));
+      try {
+        aplicarSesion(JSON.parse(saved));
+      } catch (e) {
+        sessionStorage.removeItem('SGD_DIGITALIZACION_SESSION');
+      }
     }
   };
 
@@ -310,19 +314,34 @@
     const u = document.getElementById('inpUser').value;
     const p = document.getElementById('inpPass').value;
     const btn = document.getElementById('btnLogin');
+    const msg = document.getElementById('loginMsg');
+    msg.textContent = '';
+
+    if (!u.trim() || !p.trim()) {
+      msg.textContent = 'Ingrese usuario y contraseña.';
+      return;
+    }
+
     btn.disabled = true;
     btn.textContent = 'Validando...';
 
-    google.script.run.withSuccessHandler(res => {
-      btn.disabled = false;
-      btn.textContent = 'Ingresar al Sistema';
-      if (!res.ok) {
-        document.getElementById('loginMsg').textContent = res.mensaje;
-        return;
-      }
-      sessionStorage.setItem('SGD_DIGITALIZACION_SESSION', JSON.stringify(res));
-      aplicarSesion(res);
-    }).loginUsuario(u, p);
+    google.script.run
+      .withSuccessHandler(res => {
+        btn.disabled = false;
+        btn.textContent = 'Ingresar al Sistema';
+        if (!res || !res.ok) {
+          msg.textContent = (res && res.mensaje) ? res.mensaje : 'No se recibió respuesta válida del servidor.';
+          return;
+        }
+        sessionStorage.setItem('SGD_DIGITALIZACION_SESSION', JSON.stringify(res));
+        aplicarSesion(res);
+      })
+      .withFailureHandler(err => {
+        btn.disabled = false;
+        btn.textContent = 'Ingresar al Sistema';
+        msg.textContent = 'Error de conexión con el servidor: ' + (err.message || err);
+      })
+      .loginUsuario(u, p);
   }
 
   function cerrarSesion() {
@@ -488,47 +507,57 @@
       reemplazar: reemplazar
     };
 
-    google.script.run.withSuccessHandler(res => {
-      btn.disabled = false;
-      btn.textContent = 'Subir Documento PDF';
+    google.script.run
+      .withSuccessHandler(res => {
+        btn.disabled = false;
+        btn.textContent = 'Subir Documento PDF';
 
-      if (res.duplicado) {
-        if (confirm(res.mensaje)) {
-          enviarArchivo(true);
+        if (res.duplicado) {
+          if (confirm(res.mensaje)) {
+            enviarArchivo(true);
+          }
+          return;
         }
-        return;
-      }
-      if (!res.ok) {
-        alert(res.mensaje);
-        return;
-      }
+        if (!res.ok) {
+          alert(res.mensaje);
+          return;
+        }
 
-      STATE.selectedFileBase64 = null;
-      document.getElementById('inpFile').value = '';
-      document.getElementById('dropZone').classList.remove('ready');
-      document.getElementById('lblFileStatus').textContent = 'Haga clic aquí para seleccionar un archivo PDF';
+        STATE.selectedFileBase64 = null;
+        document.getElementById('inpFile').value = '';
+        document.getElementById('dropZone').classList.remove('ready');
+        document.getElementById('lblFileStatus').textContent = 'Haga clic aquí para seleccionar un archivo PDF';
 
-      const itemHtml = `
-        <div style="border:1px solid #cbd5e1;border-radius:7px;padding:10px;margin-bottom:8px;background:#f8fafc;">
-          <div style="font-weight:700;font-size:12px;color:#0f172a;">${res.registro.nombreArchivo}</div>
-          <div style="font-size:11px;color:#64748b;margin:3px 0;">${res.registro.fechaHora} • ${res.registro.sede}</div>
-          <a href="${res.registro.url}" target="_blank" style="font-size:12px;color:#2563eb;font-weight:600;">Ver PDF en Drive ↗</a>
-        </div>`;
-      document.getElementById('listaSesion').insertAdjacentHTML('afterbegin', itemHtml);
-      cargarDocumentos();
-    }).subirDocumentoPDF(payload);
+        const itemHtml = `
+          <div style="border:1px solid #cbd5e1;border-radius:7px;padding:10px;margin-bottom:8px;background:#f8fafc;">
+            <div style="font-weight:700;font-size:12px;color:#0f172a;">${res.registro.nombreArchivo}</div>
+            <div style="font-size:11px;color:#64748b;margin:3px 0;">${res.registro.fechaHora} • ${res.registro.sede}</div>
+            <a href="${res.registro.url}" target="_blank" style="font-size:12px;color:#2563eb;font-weight:600;">Ver PDF en Drive ↗</a>
+          </div>`;
+        document.getElementById('listaSesion').insertAdjacentHTML('afterbegin', itemHtml);
+        cargarDocumentos();
+      })
+      .withFailureHandler(err => {
+        btn.disabled = false;
+        btn.textContent = 'Subir Documento PDF';
+        alert('Error al subir archivo: ' + (err.message || err));
+      })
+      .subirDocumentoPDF(payload);
   }
 
   function promptNuevoTipo() {
     const nombre = prompt('Ingrese el nombre del Nuevo Tipo Documental (se creará bajo DIGITALIZACION con las 50 sedes):');
     if (!nombre) return;
-    google.script.run.withSuccessHandler(res => {
-      alert(res.mensaje);
-      if (res.ok) {
-        STATE.catalogos = res.catalogos;
-        poblarSelectores();
-      }
-    }).crearNuevoTipoDocumental(nombre, STATE.user.usuario);
+    google.script.run
+      .withSuccessHandler(res => {
+        alert(res.mensaje);
+        if (res.ok) {
+          STATE.catalogos = res.catalogos;
+          poblarSelectores();
+        }
+      })
+      .withFailureHandler(err => alert('Error: ' + (err.message || err)))
+      .crearNuevoTipoDocumental(nombre, STATE.user.usuario);
   }
 
   function switchTab(tab) {
@@ -541,11 +570,14 @@
   }
 
   function cargarDocumentos() {
-    google.script.run.withSuccessHandler(docs => {
-      STATE.docs = docs || [];
-      renderArbolVisor();
-      renderTablaReporte();
-    }).obtenerDocumentosActivos(STATE.user.sede);
+    google.script.run
+      .withSuccessHandler(docs => {
+        STATE.docs = docs || [];
+        renderArbolVisor();
+        renderTablaReporte();
+      })
+      .withFailureHandler(err => console.error('Error cargando documentos:', err))
+      .obtenerDocumentosActivos(STATE.user.sede);
   }
 
   function renderArbolVisor() {
@@ -632,16 +664,22 @@
     document.getElementById('previewControls').classList.remove('hidden');
     document.getElementById('btnEliminarPdf').classList.toggle('hidden', !STATE.user.permisos.eliminar);
 
-    google.script.run.withSuccessHandler(res => {
-      document.getElementById('lblPreviewTitle').textContent = res.nombre;
-      const raw = atob(res.base64);
-      const arr = new Uint8Array(raw.length);
-      for (let i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
-      pdfjsLib.getDocument({ data: arr }).promise.then(pdf => {
-        STATE.currentPdfDoc = pdf;
-        renderPage();
-      });
-    }).obtenerPdfBase64(fileId);
+    google.script.run
+      .withSuccessHandler(res => {
+        document.getElementById('lblPreviewTitle').textContent = res.nombre;
+        const raw = atob(res.base64);
+        const arr = new Uint8Array(raw.length);
+        for (let i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
+        pdfjsLib.getDocument({ data: arr }).promise.then(pdf => {
+          STATE.currentPdfDoc = pdf;
+          renderPage();
+        });
+      })
+      .withFailureHandler(err => {
+        document.getElementById('lblPreviewTitle').textContent = 'Error al cargar vista previa';
+        alert('No se pudo cargar el PDF: ' + (err.message || err));
+      })
+      .obtenerPdfBase64(fileId);
   }
 
   function renderPage() {
@@ -663,15 +701,18 @@
   function eliminarActual() {
     if (!STATE.currentFileMeta) return;
     if (!confirm(`¿Seguro que desea eliminar "${STATE.currentFileMeta.nombre}"? Se enviará a la papelera de Drive.`)) return;
-    google.script.run.withSuccessHandler(res => {
-      alert(res.mensaje);
-      if (res.ok) {
-        STATE.currentPdfDoc = null;
-        document.getElementById('previewControls').classList.add('hidden');
-        document.getElementById('lblPreviewTitle').textContent = 'Archivo eliminado';
-        cargarDocumentos();
-      }
-    }).eliminarDocumentoPDF(STATE.currentFileMeta.fileId, STATE.user.usuario, STATE.user.rol);
+    google.script.run
+      .withSuccessHandler(res => {
+        alert(res.mensaje);
+        if (res.ok) {
+          STATE.currentPdfDoc = null;
+          document.getElementById('previewControls').classList.add('hidden');
+          document.getElementById('lblPreviewTitle').textContent = 'Archivo eliminado';
+          cargarDocumentos();
+        }
+      })
+      .withFailureHandler(err => alert('Error al eliminar: ' + (err.message || err)))
+      .eliminarDocumentoPDF(STATE.currentFileMeta.fileId, STATE.user.usuario, STATE.user.rol);
   }
 
   function renderTablaReporte() {
