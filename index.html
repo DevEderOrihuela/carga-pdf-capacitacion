@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Gestión Documental — DIGITALIZACIÓN ED2026</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
@@ -144,7 +145,7 @@
     <p style="margin:0 0 18px;color:var(--muted);font-size:13px;">Ingrese sus credenciales para acceder al repositorio DIGITALIZACION.</p>
     <div class="form-group">
       <label>Usuario</label>
-      <input type="text" id="inpUser" placeholder="Ej. rsanchez" onkeydown="if(event.key==='Enter') iniciarSesion()" />
+      <input type="text" id="inpUser" placeholder="Ej. eorihuela" onkeydown="if(event.key==='Enter') iniciarSesion()" />
     </div>
     <div class="form-group">
       <label>Contraseña</label>
@@ -284,6 +285,11 @@
 </div>
 
 <script>
+  // =========================================================================
+  // LÍNEA DE CONEXIÓN CON GOOGLE APPS SCRIPT (PEGA AQUÍ TU URL /exec)
+  // =========================================================================
+  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxNuzVAm4FutfyefWiMpcPgAbOf2r7wC5bXL4fz5T-J4dHamBGjsU5PJFv3d0Wd8u_4/exec';
+
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
   let STATE = {
@@ -299,6 +305,21 @@
     scale: 1.1
   };
 
+  /**
+   * PUENTE DE COMUNICACIÓN HTTP (GitHub Pages -> Google Apps Script)
+   */
+  async function apiCall(action, payload = {}) {
+    const response = await fetch(SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: action, payload: payload })
+    });
+    if (!response.ok) {
+      throw new Error(`Error HTTP ${response.status}`);
+    }
+    return await response.json();
+  }
+
   window.onload = function() {
     const saved = sessionStorage.getItem('SGD_DIGITALIZACION_SESSION');
     if (saved) {
@@ -310,7 +331,7 @@
     }
   };
 
-  function iniciarSesion() {
+  async function iniciarSesion() {
     const u = document.getElementById('inpUser').value;
     const p = document.getElementById('inpPass').value;
     const btn = document.getElementById('btnLogin');
@@ -325,23 +346,20 @@
     btn.disabled = true;
     btn.textContent = 'Validando...';
 
-    google.script.run
-      .withSuccessHandler(res => {
-        btn.disabled = false;
-        btn.textContent = 'Ingresar al Sistema';
-        if (!res || !res.ok) {
-          msg.textContent = (res && res.mensaje) ? res.mensaje : 'No se recibió respuesta válida del servidor.';
-          return;
-        }
-        sessionStorage.setItem('SGD_DIGITALIZACION_SESSION', JSON.stringify(res));
-        aplicarSesion(res);
-      })
-      .withFailureHandler(err => {
-        btn.disabled = false;
-        btn.textContent = 'Ingresar al Sistema';
-        msg.textContent = 'Error de conexión con el servidor: ' + (err.message || err);
-      })
-      .loginUsuario(u, p);
+    try {
+      const res = await apiCall('login', { usuario: u, password: p });
+      if (!res || !res.ok) {
+        msg.textContent = (res && res.mensaje) ? res.mensaje : 'Error de autenticación.';
+        return;
+      }
+      sessionStorage.setItem('SGD_DIGITALIZACION_SESSION', JSON.stringify(res));
+      aplicarSesion(res);
+    } catch (err) {
+      msg.textContent = 'Error de conexión con Google Apps Script: ' + err.message;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Ingresar al Sistema';
+    }
   }
 
   function cerrarSesion() {
@@ -486,7 +504,7 @@
     reader.readAsDataURL(file);
   }
 
-  function enviarArchivo(reemplazar) {
+  async function enviarArchivo(reemplazar) {
     if (!STATE.selectedFileBase64) {
       alert('Seleccione primero un archivo PDF.');
       return;
@@ -507,57 +525,53 @@
       reemplazar: reemplazar
     };
 
-    google.script.run
-      .withSuccessHandler(res => {
-        btn.disabled = false;
-        btn.textContent = 'Subir Documento PDF';
-
-        if (res.duplicado) {
-          if (confirm(res.mensaje)) {
-            enviarArchivo(true);
-          }
-          return;
+    try {
+      const res = await apiCall('subirPDF', payload);
+      if (res.duplicado) {
+        if (confirm(res.mensaje)) {
+          await enviarArchivo(true);
         }
-        if (!res.ok) {
-          alert(res.mensaje);
-          return;
-        }
+        return;
+      }
+      if (!res.ok) {
+        alert(res.mensaje);
+        return;
+      }
 
-        STATE.selectedFileBase64 = null;
-        document.getElementById('inpFile').value = '';
-        document.getElementById('dropZone').classList.remove('ready');
-        document.getElementById('lblFileStatus').textContent = 'Haga clic aquí para seleccionar un archivo PDF';
+      STATE.selectedFileBase64 = null;
+      document.getElementById('inpFile').value = '';
+      document.getElementById('dropZone').classList.remove('ready');
+      document.getElementById('lblFileStatus').textContent = 'Haga clic aquí para seleccionar un archivo PDF';
 
-        const itemHtml = `
-          <div style="border:1px solid #cbd5e1;border-radius:7px;padding:10px;margin-bottom:8px;background:#f8fafc;">
-            <div style="font-weight:700;font-size:12px;color:#0f172a;">${res.registro.nombreArchivo}</div>
-            <div style="font-size:11px;color:#64748b;margin:3px 0;">${res.registro.fechaHora} • ${res.registro.sede}</div>
-            <a href="${res.registro.url}" target="_blank" style="font-size:12px;color:#2563eb;font-weight:600;">Ver PDF en Drive ↗</a>
-          </div>`;
-        document.getElementById('listaSesion').insertAdjacentHTML('afterbegin', itemHtml);
-        cargarDocumentos();
-      })
-      .withFailureHandler(err => {
-        btn.disabled = false;
-        btn.textContent = 'Subir Documento PDF';
-        alert('Error al subir archivo: ' + (err.message || err));
-      })
-      .subirDocumentoPDF(payload);
+      const itemHtml = `
+        <div style="border:1px solid #cbd5e1;border-radius:7px;padding:10px;margin-bottom:8px;background:#f8fafc;">
+          <div style="font-weight:700;font-size:12px;color:#0f172a;">${res.registro.nombreArchivo}</div>
+          <div style="font-size:11px;color:#64748b;margin:3px 0;">${res.registro.fechaHora} • ${res.registro.sede}</div>
+          <a href="${res.registro.url}" target="_blank" style="font-size:12px;color:#2563eb;font-weight:600;">Ver PDF en Drive ↗</a>
+        </div>`;
+      document.getElementById('listaSesion').insertAdjacentHTML('afterbegin', itemHtml);
+      await cargarDocumentos();
+    } catch (err) {
+      alert('Error al subir archivo: ' + err.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Subir Documento PDF';
+    }
   }
 
-  function promptNuevoTipo() {
+  async function promptNuevoTipo() {
     const nombre = prompt('Ingrese el nombre del Nuevo Tipo Documental (se creará bajo DIGITALIZACION con las 50 sedes):');
     if (!nombre) return;
-    google.script.run
-      .withSuccessHandler(res => {
-        alert(res.mensaje);
-        if (res.ok) {
-          STATE.catalogos = res.catalogos;
-          poblarSelectores();
-        }
-      })
-      .withFailureHandler(err => alert('Error: ' + (err.message || err)))
-      .crearNuevoTipoDocumental(nombre, STATE.user.usuario);
+    try {
+      const res = await apiCall('crearTipo', { nombreTipo: nombre, usuario: STATE.user.usuario });
+      alert(res.mensaje);
+      if (res.ok) {
+        STATE.catalogos = res.catalogos;
+        poblarSelectores();
+      }
+    } catch (err) {
+      alert('Error: ' + err.message);
+    }
   }
 
   function switchTab(tab) {
@@ -569,15 +583,17 @@
     if (tab === 'reportes') renderTablaReporte();
   }
 
-  function cargarDocumentos() {
-    google.script.run
-      .withSuccessHandler(docs => {
-        STATE.docs = docs || [];
+  async function cargarDocumentos() {
+    try {
+      const res = await apiCall('listarDocs', { sede: STATE.user.sede });
+      if (res.ok) {
+        STATE.docs = res.docs || [];
         renderArbolVisor();
         renderTablaReporte();
-      })
-      .withFailureHandler(err => console.error('Error cargando documentos:', err))
-      .obtenerDocumentosActivos(STATE.user.sede);
+      }
+    } catch (err) {
+      console.error('Error cargando documentos:', err);
+    }
   }
 
   function renderArbolVisor() {
@@ -655,7 +671,7 @@
     });
   }
 
-  function abrirPdfEnVisor(fileId, nombre, url) {
+  async function abrirPdfEnVisor(fileId, nombre, url) {
     STATE.currentFileMeta = { fileId, nombre, url };
     STATE.rotation = 0;
     STATE.scale = 1.1;
@@ -664,22 +680,19 @@
     document.getElementById('previewControls').classList.remove('hidden');
     document.getElementById('btnEliminarPdf').classList.toggle('hidden', !STATE.user.permisos.eliminar);
 
-    google.script.run
-      .withSuccessHandler(res => {
-        document.getElementById('lblPreviewTitle').textContent = res.nombre;
-        const raw = atob(res.base64);
-        const arr = new Uint8Array(raw.length);
-        for (let i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
-        pdfjsLib.getDocument({ data: arr }).promise.then(pdf => {
-          STATE.currentPdfDoc = pdf;
-          renderPage();
-        });
-      })
-      .withFailureHandler(err => {
-        document.getElementById('lblPreviewTitle').textContent = 'Error al cargar vista previa';
-        alert('No se pudo cargar el PDF: ' + (err.message || err));
-      })
-      .obtenerPdfBase64(fileId);
+    try {
+      const res = await apiCall('obtenerPdfBase64', { fileId: fileId });
+      document.getElementById('lblPreviewTitle').textContent = res.nombre;
+      const raw = atob(res.base64);
+      const arr = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
+      const pdf = await pdfjsLib.getDocument({ data: arr }).promise;
+      STATE.currentPdfDoc = pdf;
+      renderPage();
+    } catch (err) {
+      document.getElementById('lblPreviewTitle').textContent = 'Error al cargar vista previa';
+      alert('No se pudo cargar el PDF: ' + err.message);
+    }
   }
 
   function renderPage() {
@@ -698,21 +711,25 @@
   function rotarPdf(deg) { STATE.rotation = (STATE.rotation + deg + 360) % 360; renderPage(); }
   function zoomPdf(delta) { STATE.scale = Math.max(0.4, Math.min(2.5, STATE.scale + delta)); renderPage(); }
 
-  function eliminarActual() {
+  async function eliminarActual() {
     if (!STATE.currentFileMeta) return;
     if (!confirm(`¿Seguro que desea eliminar "${STATE.currentFileMeta.nombre}"? Se enviará a la papelera de Drive.`)) return;
-    google.script.run
-      .withSuccessHandler(res => {
-        alert(res.mensaje);
-        if (res.ok) {
-          STATE.currentPdfDoc = null;
-          document.getElementById('previewControls').classList.add('hidden');
-          document.getElementById('lblPreviewTitle').textContent = 'Archivo eliminado';
-          cargarDocumentos();
-        }
-      })
-      .withFailureHandler(err => alert('Error al eliminar: ' + (err.message || err)))
-      .eliminarDocumentoPDF(STATE.currentFileMeta.fileId, STATE.user.usuario, STATE.user.rol);
+    try {
+      const res = await apiCall('eliminarPDF', {
+        fileId: STATE.currentFileMeta.fileId,
+        usuario: STATE.user.usuario,
+        rol: STATE.user.rol
+      });
+      alert(res.mensaje);
+      if (res.ok) {
+        STATE.currentPdfDoc = null;
+        document.getElementById('previewControls').classList.add('hidden');
+        document.getElementById('lblPreviewTitle').textContent = 'Archivo eliminado';
+        await cargarDocumentos();
+      }
+    } catch (err) {
+      alert('Error al eliminar: ' + err.message);
+    }
   }
 
   function renderTablaReporte() {
