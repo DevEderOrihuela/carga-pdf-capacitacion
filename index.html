@@ -278,8 +278,7 @@
     }
 
     .form-row { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; }
-    .form-row-3 { display: grid; grid-template-columns: 1.4fr 0.9fr 1.4fr; gap: 14px; }
-    .form-row-4 { display: grid; grid-template-columns: 1.3fr 0.8fr 1.3fr 1fr; gap: 12px; }
+    .form-row-3 { display: grid; grid-template-columns: 1.3fr 0.85fr 1.45fr; gap: 14px; }
 
     label { font-weight: 600; font-size: 0.85rem; color: #334155; }
 
@@ -750,23 +749,11 @@
     .report-table thead tr:nth-child(3) th {
       position: sticky;
       top: 66px;
-      background: #3b82f6;
-      color: #fff;
-      font-weight: 600;
-      z-index: 3;
-      height: 28px;
-      font-size: 0.72rem;
-      white-space: nowrap;
-    }
-
-    .report-table thead tr:nth-child(4) th {
-      position: sticky;
-      top: 94px;
       background: #eff6ff;
       color: #1e3a8a;
       font-weight: 700;
       z-index: 3;
-      height: 28px;
+      height: 30px;
       font-size: 0.72rem;
       white-space: nowrap;
     }
@@ -872,7 +859,7 @@
     }
 
     @media (max-width: 780px) {
-      .form-row, .form-row-3, .form-row-4, .visor-filtros, .reporte-filtros, .kpi-grid, .dash-kpi-grid, .card-header-flex {
+      .form-row, .form-row-3, .visor-filtros, .reporte-filtros, .kpi-grid, .dash-kpi-grid, .card-header-flex {
         grid-template-columns: 1fr;
         flex-direction: column;
       }
@@ -1023,12 +1010,12 @@
         </div>
 
         <div id="panelNuevoTipo" class="admin-box hidden">
-          <h3>Crear Nuevo Tipo Documental</h3>
-          <p>Se creará la carpeta en Drive y automáticamente las 50 subcarpetas de Sedes Operativas.</p>
+          <h3>Agregar Nuevo Tipo Documentario (1 o más tipos)</h3>
+          <p>Por cada tipo documentario agregado se creará su carpeta en Drive y automáticamente una carpeta por cada una de las 50 Sedes Operativas.</p>
           <form id="formNuevoTipo">
             <div class="form-row">
               <div class="form-group">
-                <label for="nuevoTipoNombre">Nombre de la Carpeta en Drive *</label>
+                <label for="nuevoTipoNombre">Nombre del Tipo Documentario en Drive *</label>
                 <input type="text" id="nuevoTipoNombre" placeholder="Ej. INFORME DE CAPACITACION" required>
               </div>
               <div class="form-group">
@@ -1036,7 +1023,7 @@
                 <input type="text" id="nuevoTipoCodigo" placeholder="Ej. INF_CAP" maxlength="20" required>
               </div>
             </div>
-            <button type="submit" id="btnCrearTipo" class="btn-primary">Crear Carpeta y 50 Subcarpetas de Sedes</button>
+            <button type="submit" id="btnCrearTipo" class="btn-primary">Crear Tipo Documentario y 50 Carpetas de Sedes</button>
           </form>
           <div id="mensajeNuevoTipo" class="alert hidden"></div>
         </div>
@@ -1066,11 +1053,6 @@
             <div class="form-group" id="grupoEvento">
               <label for="eventoCapacitacion" id="lblEventoCapacitacion">Inducción / Capacitación *</label>
               <select id="eventoCapacitacion" required></select>
-            </div>
-
-            <div class="form-group hidden" id="grupoSubnivel">
-              <label for="subnivel">Perfil / Cargo *</label>
-              <select id="subnivel"></select>
             </div>
           </div>
 
@@ -1126,8 +1108,8 @@
             <select id="filtroVisorTipo"><option value="">Todos los tipos</option></select>
           </div>
           <div>
-            <label for="filtroVisorTexto">Buscar archivo / nivel / inducción / perfil</label>
-            <input type="text" id="filtroVisorTexto" placeholder="Ej. SLE, CTL, APLICADOR, PRIMERA INDUCCIÓN...">
+            <label for="filtroVisorTexto">Buscar archivo / nivel / inducción / capacitación</label>
+            <input type="text" id="filtroVisorTexto" placeholder="Ej. PRIMERA INDUCCIÓN, NIVEL II, CAPACITACIÓN...">
           </div>
         </div>
 
@@ -1171,7 +1153,7 @@
         <div class="card-header-flex">
           <div>
             <h2>Reporte de Avance de Carga por Sede Operativa</h2>
-            <p id="subtituloReporte">Matriz consolidada con desglose por Nivel, Perfil e Inducción/Capacitación.</p>
+            <p id="subtituloReporte">Matriz consolidada con desglose por Nivel e Inducción/Capacitación.</p>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button type="button" id="btnExportarExcel" class="btn-excel">📊 Exportar a Excel (.XLSX)</button>
@@ -1328,7 +1310,7 @@
     }
 
     const CONFIG = {
-      WEB_APP_URL: "https://script.google.com/macros/s/AKfycbx8KF01So0jP-Xa21RfjtvmQuDAEvE8-LQp6v6kYBrTWp58skZoqY8MUNUK7O-5ybi6/exec",
+      WEB_APP_URL: "https://script.google.com/macros/s/AKfycbzH9hHXkmjtm83iHtF0NQWz-jmezCZoC06uUxOttdf0Qgpoo5G4_SW78RZaI81EbUqM/exec",
       MAX_SIZE_MB: 15,
       DEFAULT_DRIVE_VIEW_URL: "https://drive.google.com/drive/folders/1R4OrJ3nSTjeiHnt7yHwJrOnBhY8Ct2Vp"
     };
@@ -1358,32 +1340,45 @@
       "NIVEL I": [
         "PRIMERA INDUCCIÓN 8,9 Y 10 DE JULIO",
         "SEGUNDA INDUCCIÓN 30, 31 JULIO Y 01 DE AGOSTO",
-        "TERCERA INDUCCIÓN 23 Y 24 DE OCTUBRE",
+        "TERCERA INDUCCIÓN 22 Y 23 DE OCTUBRE",
         "CUARTA INDUCCIÓN 28 Y 29 DE OCTUBRE",
-        "QUINTA INDUCCIÓN 04 O 05 NOVIEMBRE"
+        "QUINTA INDUCCIÓN 04 Y/O 05 NOVIEMBRE"
       ],
       "NIVEL II": [
-        "PRIMERA INDUCCIÓN",
-        "SEGUNDA INDUCCIÓN",
-        "TERCERA INDUCCIÓN"
+        "PRIMERA INDUCCIÓN 24 Y 25 DE SETIEMBRE",
+        "SEGUNDA INDUCCIÓN 22, 23 Y 24 DE OCTUBRE",
+        "TERCERA INDUCCIÓN 28 Y 29 DE OCTUBRE",
+        "CUARTA INDUCCIÓN 04 Y/O 05 NOVIEMBRE"
       ],
       "NIVEL III": [
-        "PRIMERA CAPACITACIÓN",
-        "SEGUNDA CAPACITACIÓN"
+        "PRIMERA CAPACITACIÓN 24 Y 25 DE OCTUBRE",
+        "SEGUNDA CAPACITACIÓN 31 DE OCTUBRE"
       ]
     };
 
-    const PERFILES_POR_NIVEL = {
-      "NIVEL I": [],
-      "NIVEL II": [
-        { label: "SLE/CAL/CAE", carpeta: "SLE-CAL-CAE" },
-        { label: "CTL", carpeta: "CTL" }
-      ],
-      "NIVEL III": [
-        { label: "APLICADOR Y ORIENTADOR", carpeta: "APLICADOR Y ORIENTADOR" },
-        { label: "OPERADOR TECNOLÓGICO", carpeta: "OPERADOR TECNOLÓGICO" }
-      ]
-    };
+    // Mapa ordinal para ordenar las subcarpetas de Listas de Asistencia (primera, segunda, tercera, etc.)
+    const ORDINALES_MAP = [
+      { prefijos: ["PRIMERA", "PRIMER", "1RA", "1RO", "1°"], valor: 1 },
+      { prefijos: ["SEGUNDA", "SEGUNDO", "2DA", "2DO", "2°"], valor: 2 },
+      { prefijos: ["TERCERA", "TERCER", "3RA", "3RO", "3°"], valor: 3 },
+      { prefijos: ["CUARTA", "CUARTO", "4TA", "4TO", "4°"], valor: 4 },
+      { prefijos: ["QUINTA", "QUINTO", "5TA", "5TO", "5°"], valor: 5 },
+      { prefijos: ["SEXTA", "SEXTO", "6TA", "6TO", "6°"], valor: 6 },
+      { prefijos: ["SÉPTIMA", "SEPTIMA", "SÉPTIMO", "SEPTIMO", "7MA", "7MO", "7°"], valor: 7 },
+      { prefijos: ["OCTAVA", "OCTAVO", "8VA", "8VO", "8°"], valor: 8 },
+      { prefijos: ["NOVENA", "NOVENO", "9NA", "9NO", "9°"], valor: 9 },
+      { prefijos: ["DÉCIMA", "DECIMA", "DÉCIMO", "DECIMO", "10MA", "10MO", "10°"], valor: 10 }
+    ];
+
+    function obtenerValorOrdinal(texto) {
+      const upper = String(texto || "").trim().toUpperCase();
+      for (const item of ORDINALES_MAP) {
+        if (item.prefijos.some(p => upper.startsWith(p + " ") || upper === p)) {
+          return item.valor;
+        }
+      }
+      return null;
+    }
 
     let sesionActual = null;
     let tiposDocumento = [];
@@ -1438,8 +1433,6 @@
     const grupoEvento = document.getElementById("grupoEvento");
     const lblEventoCapacitacion = document.getElementById("lblEventoCapacitacion");
     const selectEvento = document.getElementById("eventoCapacitacion");
-    const grupoSubnivel = document.getElementById("grupoSubnivel");
-    const selectSubnivel = document.getElementById("subnivel");
     const rutaPreview = document.getElementById("rutaPreview");
 
     const dropZone = document.getElementById("dropZone");
@@ -1578,7 +1571,7 @@
       btnEliminar.classList.toggle("hidden", !p.eliminar);
       sepEliminar.classList.toggle("hidden", !p.eliminar);
 
-      if (p.usuarios && sesionActual.sedeAsignada === "TODAS") {
+      if (p.usuarios) {
         btnToggleNuevoTipo.classList.remove("hidden");
       } else {
         btnToggleNuevoTipo.classList.add("hidden");
@@ -1678,7 +1671,7 @@
           labels: labelsTipo,
           datasets: [{
             data: valsTipo,
-            backgroundColor: ["#0f4c81", "#2563eb", "#16a34a", "#d97706", "#7c3aed", "#0891b2"],
+            backgroundColor: ["#0f4c81", "#2563eb", "#16a34a", "#d97706", "#7c3aed", "#0891b2", "#db2777"],
             borderWidth: 2,
             borderColor: "#ffffff"
           }]
@@ -1757,7 +1750,7 @@
       const codigoCorto = document.getElementById("nuevoTipoCodigo").value.trim().toUpperCase();
 
       btnCrearTipo.disabled = true;
-      mostrarAlerta(mensajeNuevoTipo, "Creando carpeta principal y las 50 subcarpetas de sedes en Google Drive...", "info");
+      mostrarAlerta(mensajeNuevoTipo, `Creando "${nombreTipo}" y sus 50 carpetas de Sedes Operativas en Google Drive...`, "info");
 
       try {
         const res = await llamarBackend({
@@ -1769,7 +1762,7 @@
         });
 
         if (res.ok) {
-          mostrarAlerta(mensajeNuevoTipo, res.mensaje, "success");
+          mostrarAlerta(mensajeNuevoTipo, `${res.mensaje} Puede agregar otro tipo documentario o cerrar este panel.`, "success");
           tiposDocumento = res.tiposDocumento;
           renderizarTiposDocumento(nombreTipo);
           inicializarFiltrosVisor();
@@ -1793,7 +1786,7 @@
         selectTipo.appendChild(opt);
       });
       if (seleccionarNombre) selectTipo.value = seleccionarNombre;
-      actualizarOpcionesNivelYPerfil();
+      actualizarOpcionesNivel();
     }
 
     function renderizarSedes(lista) {
@@ -1813,7 +1806,7 @@
       renderizarSedes(filtradas.length ? filtradas : ["SIN COINCIDENCIAS"]);
     });
 
-    function actualizarOpcionesNivelYPerfil() {
+    function actualizarOpcionesNivel() {
       const niv = selectNivel.value;
       lblEventoCapacitacion.textContent = niv === "NIVEL III" ? "Capacitación *" : "Inducción *";
 
@@ -1826,46 +1819,22 @@
         selectEvento.appendChild(opt);
       });
 
-      const perfiles = PERFILES_POR_NIVEL[niv] || [];
-      selectSubnivel.innerHTML = "";
-      perfiles.forEach(p => {
-        const opt = document.createElement("option");
-        opt.value = p.label;
-        opt.dataset.carpeta = p.carpeta;
-        opt.textContent = p.label;
-        selectSubnivel.appendChild(opt);
-      });
-
       actualizarVistaRuta();
     }
 
     function actualizarVistaRuta() {
       const tipoObj = tiposDocumento.find(t => t.nombre === selectTipo.value);
       const tieneNiveles = tipoObj ? tipoObj.tieneNiveles : false;
-      const perfiles = PERFILES_POR_NIVEL[selectNivel.value] || [];
-      const tieneSubnivel = tieneNiveles && perfiles.length > 0;
 
       grupoNivel.style.display = tieneNiveles ? "flex" : "none";
       grupoEvento.style.display = tieneNiveles ? "flex" : "none";
       selectNivel.required = tieneNiveles;
       selectEvento.required = tieneNiveles;
-
-      if (tieneSubnivel) {
-        grupoSubnivel.classList.remove("hidden");
-        selectSubnivel.required = true;
-        filaTipoNivel.className = "form-row-4";
-      } else {
-        grupoSubnivel.classList.add("hidden");
-        selectSubnivel.required = false;
-        filaTipoNivel.className = tieneNiveles ? "form-row-3" : "form-group";
-      }
+      filaTipoNivel.className = tieneNiveles ? "form-row-3" : "form-group";
 
       let ruta = `DIGITALIZACIÓN / ${selectTipo.value}`;
       if (tieneNiveles) {
         ruta += ` / ${selectNivel.value} / ${selectEvento.value} / ${selectSede.value}`;
-        if (tieneSubnivel && selectSubnivel.selectedOptions[0]) {
-          ruta += ` / ${selectSubnivel.selectedOptions[0].dataset.carpeta}`;
-        }
       } else {
         ruta += ` / ${selectSede.value}`;
       }
@@ -1879,14 +1848,13 @@
       }
     });
     selectTipo.addEventListener("change", () => {
-      actualizarOpcionesNivelYPerfil();
+      actualizarOpcionesNivel();
       if (selectSede.value && selectSede.value !== "SIN COINCIDENCIAS") {
         sincronizarBotonDriveSoloVista(selectSede.value, selectTipo.value);
       }
     });
-    selectNivel.addEventListener("change", actualizarOpcionesNivelYPerfil);
+    selectNivel.addEventListener("change", actualizarOpcionesNivel);
     selectEvento.addEventListener("change", actualizarVistaRuta);
-    selectSubnivel.addEventListener("change", actualizarVistaRuta);
 
     dropZone.addEventListener("click", () => inputArchivo.click());
     dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.classList.add("dragover"); });
@@ -1922,12 +1890,9 @@
         mostrarAlerta(mensaje, "Verifica la sede seleccionada y adjunta un archivo PDF.", "error");
         return;
       }
-      enviarArchivo(false);
-    });
 
-    function enviarArchivo(forzarReemplazo) {
       btnSubir.disabled = true;
-      mostrarAlerta(mensaje, forzarReemplazo ? "Reemplazando archivo en Drive..." : "Subiendo PDF y registrando en bitácora...", "info");
+      mostrarAlerta(mensaje, "Subiendo PDF y registrando en bitácora...", "info");
 
       const reader = new FileReader();
       reader.onload = async () => {
@@ -1941,27 +1906,12 @@
             tipoDocumento: selectTipo.value,
             nivel: selectNivel.value,
             eventoCapacitacion: selectEvento.value || "",
-            subnivel: selectSubnivel.value || "",
             nombreArchivo: archivoSeleccionado.name,
-            forzarReemplazo: forzarReemplazo,
             base64: base64
           });
 
-          if (res.duplicado) {
-            const confirmar = confirm(
-              `AVISO DE DUPLICADO (Relación 1 a 1):\n\nEl archivo "${res.nombreExistente}" ya fue subido anteriormente en esta carpeta destino.\n\n¿Deseas REEMPLAZARLO por esta nueva versión?`
-            );
-            if (confirmar) {
-              enviarArchivo(true);
-            } else {
-              mostrarAlerta(mensaje, "Carga cancelada. Se conservó el archivo existente en Drive.", "info");
-              btnSubir.disabled = false;
-            }
-            return;
-          }
-
           if (res.ok) {
-            mostrarAlerta(mensaje, `[${res.accionRealizada}] Guardado como "${res.nombreGuardado}" en ${res.ruta}.`, "success");
+            mostrarAlerta(mensaje, `Guardado como "${res.nombreGuardado}" en ${res.ruta}.`, "success");
             if (res.urlCarpeta) {
               btnCarpetaDriveVista.href = res.urlCarpeta;
             }
@@ -1980,7 +1930,7 @@
         }
       };
       reader.readAsDataURL(archivoSeleccionado);
-    }
+    });
 
     function agregarAlHistorial(res) {
       historialVacio.classList.add("hidden");
@@ -1989,7 +1939,7 @@
       li.innerHTML = `
         <div>
           <strong>${res.nombreGuardado}</strong><br>
-          <small style="color:#64748b">${res.ruta} • ${res.hora} (${res.accionRealizada})</small>
+          <small style="color:#64748b">${res.ruta} • ${res.hora}</small>
         </div>
         <a href="${res.url}" target="_blank" rel="noopener">Ver PDF ↗</a>
       `;
@@ -2067,6 +2017,17 @@
       }
     }
 
+    function compararNodosArbol(a, b, enListasAsistencia) {
+      if (enListasAsistencia) {
+        const ordA = obtenerValorOrdinal(a);
+        const ordB = obtenerValorOrdinal(b);
+        if (ordA !== null && ordB !== null) return ordA - ordB;
+        if (ordA !== null) return -1;
+        if (ordB !== null) return 1;
+      }
+      return a.localeCompare(b, "es", { numeric: true });
+    }
+
     function renderizarListaVisor() {
       const fSede = filtroVisorSede.value;
       const fTipo = filtroVisorTipo.value;
@@ -2100,29 +2061,20 @@
       listaDocumentosVisor.appendChild(toolbar);
 
       // Jerarquía exacta según esquema:
-      // - Actas / Otros: Tipo -> Sede -> Archivo
-      // - LISTAS DE ASISTENCIA: Tipo -> Nivel -> Inducción/Capacitación -> Sede -> [Perfil] -> Archivo
+      // - Actas / Nuevos Tipos Documentarios: Tipo -> Sede Operativa -> Archivo
+      // - LISTAS DE ASISTENCIA: Tipo -> Nivel -> Inducción/Capacitación -> Sede Operativa -> Archivo
       const raiz = { hijos: {}, docs: [], total: 0 };
 
       filtrados.forEach(doc => {
         const rutaCarpetas = [doc.tipoDocumento || "SIN TIPO"];
 
         if (doc.nivel && doc.nivel !== "-") {
-          let nivelBase = doc.nivel.trim();
-          let perfilBase = "";
-          if (doc.nivel.includes(" - ")) {
-            const partes = doc.nivel.split(" - ");
-            nivelBase = partes[0].trim();
-            perfilBase = partes.slice(1).join(" - ").trim();
-          }
+          const nivelBase = doc.nivel.includes(" - ") ? doc.nivel.split(" - ")[0].trim() : doc.nivel.trim();
           rutaCarpetas.push(nivelBase);
           if (doc.eventoCapacitacion && doc.eventoCapacitacion !== "-") {
             rutaCarpetas.push(doc.eventoCapacitacion.trim());
           }
           rutaCarpetas.push(doc.sede || "SIN SEDE");
-          if (perfilBase) {
-            rutaCarpetas.push(perfilBase);
-          }
         } else {
           rutaCarpetas.push(doc.sede || "SIN SEDE");
         }
@@ -2148,7 +2100,7 @@
 
       const expandirPorDefecto = Boolean(fSede || fTexto || filtrados.length <= 15);
 
-      function crearElementoNodo(nodo, profundidad) {
+      function crearElementoNodo(nodo, profundidad, esRamaListasAsistencia) {
         const contenedor = document.createElement("div");
         contenedor.className = "tree-node" + (expandirPorDefecto || profundidad === 0 ? " open" : "");
 
@@ -2170,8 +2122,12 @@
         const contenedorHijos = document.createElement("div");
         contenedorHijos.className = "tree-children";
 
-        Object.keys(nodo.hijos).sort().forEach(clave => {
-          contenedorHijos.appendChild(crearElementoNodo(nodo.hijos[clave], profundidad + 1));
+        const clavesOrdenadas = Object.keys(nodo.hijos).sort((a, b) =>
+          compararNodosArbol(a, b, esRamaListasAsistencia)
+        );
+
+        clavesOrdenadas.forEach(clave => {
+          contenedorHijos.appendChild(crearElementoNodo(nodo.hijos[clave], profundidad + 1, esRamaListasAsistencia));
         });
 
         nodo.docs.forEach(doc => {
@@ -2202,8 +2158,9 @@
       }
 
       const arbolContainer = document.createElement("div");
-      Object.keys(raiz.hijos).sort().forEach(claveTipo => {
-        arbolContainer.appendChild(crearElementoNodo(raiz.hijos[claveTipo], 0));
+      Object.keys(raiz.hijos).sort((a, b) => a.localeCompare(b, "es")).forEach(claveTipo => {
+        const esListas = claveTipo.toUpperCase() === "LISTAS DE ASISTENCIA";
+        arbolContainer.appendChild(crearElementoNodo(raiz.hijos[claveTipo], 0, esListas));
       });
       listaDocumentosVisor.appendChild(arbolContainer);
 
@@ -2452,7 +2409,7 @@
     filtroReporteEstado.addEventListener("change", renderizarTablaReporte);
 
     async function cargarReporteAvance() {
-      mostrarAlerta(reporteEstado, "Calculando avance por sede, tipo documental, nivel, perfil e inducción/capacitación...", "info");
+      mostrarAlerta(reporteEstado, "Calculando avance por sede, tipo documental, nivel e inducción/capacitación...", "info");
       try {
         const data = await llamarBackend({
           accion: "reporte_avance",
@@ -2466,7 +2423,7 @@
 
         reporteDataCache = data;
         reporteEstado.classList.add("hidden");
-        subtituloReporte.textContent = `Matriz consolidada con desglose por Nivel, Perfil e Inducción/Capacitación • Generado: ${data.generadoEn}`;
+        subtituloReporte.textContent = `Matriz consolidada con desglose por Nivel e Inducción/Capacitación • Generado: ${data.generadoEn}`;
         renderizarTablaReporte();
       } catch (err) {
         mostrarAlerta(reporteEstado, err.message || "Error al generar el reporte de avance.", "error");
@@ -2498,43 +2455,32 @@
       document.getElementById("kpiSedesActivas").textContent = `${sedesConCarga} / ${filas.length}`;
       document.getElementById("kpiTiposActivos").textContent = estructuraTipos.length;
 
-      let tr1 = `<tr><th rowspan="4">SEDE OPERATIVA</th>`;
+      let tr1 = `<tr><th rowspan="3">SEDE OPERATIVA</th>`;
       let tr2 = `<tr>`;
       let tr3 = `<tr>`;
-      let tr4 = `<tr>`;
 
       const columnasHojaOrdenadas = [];
 
       estructuraTipos.forEach(et => {
         if (!et.tieneNiveles) {
-          tr1 += `<th rowspan="4">${et.nombre}</th>`;
+          tr1 += `<th rowspan="3">${et.nombre}</th>`;
           columnasHojaOrdenadas.push(et.columnas[0]);
         } else {
           tr1 += `<th colspan="${et.colspan}">${et.nombre}</th>`;
           et.niveles.forEach(nd => {
             tr2 += `<th colspan="${nd.colspan}">${nd.nivel}</th>`;
-            if (!nd.tienePerfiles) {
-              nd.perfiles[0].eventos.forEach(ev => {
-                tr3 += `<th rowspan="2" style="background:#eff6ff;color:#1e3a8a;">${ev}</th>`;
-              });
-            } else {
-              nd.perfiles.forEach(pd => {
-                tr3 += `<th colspan="${pd.colspan}">${pd.perfil}</th>`;
-                pd.eventos.forEach(ev => {
-                  tr4 += `<th>${ev}</th>`;
-                });
-              });
-            }
+            nd.eventos.forEach(ev => {
+              tr3 += `<th>${ev}</th>`;
+            });
           });
           et.columnas.forEach(col => columnasHojaOrdenadas.push(col));
         }
       });
 
-      tr1 += `<th rowspan="4">TOTAL SEDE</th></tr>`;
+      tr1 += `<th rowspan="3">TOTAL SEDE</th></tr>`;
       tr2 += `</tr>`;
       tr3 += `</tr>`;
-      tr4 += `</tr>`;
-      theadReporte.innerHTML = tr1 + tr2 + tr3 + tr4;
+      theadReporte.innerHTML = tr1 + tr2 + tr3;
 
       const totalesCol = {};
       columnasHojaOrdenadas.forEach(c => { totalesCol[c.key] = 0; });
@@ -2633,13 +2579,6 @@
         alignment: { horizontal: "center", vertical: "center" }
       };
 
-      const estiloThPerfil = {
-        font: { name: "Calibri", sz: 9, bold: true, color: { rgb: "FFFFFF" } },
-        fill: { fgColor: { rgb: "3B82F6" } },
-        border: bordeCabecera,
-        alignment: { horizontal: "center", vertical: "center" }
-      };
-
       const estiloThEvento = {
         font: { name: "Calibri", sz: 9, bold: true, color: { rgb: "1E3A8A" } },
         fill: { fgColor: { rgb: "DBEAFE" } },
@@ -2664,11 +2603,10 @@
 
       const rowTipo = ["SEDE OPERATIVA"];
       const rowNivel = [""];
-      const rowPerfil = [""];
       const rowEvento = [""];
       const merges = [
         { s: { r: 0, c: 0 }, e: { r: 0, c: ultimaColIdx } },
-        { s: { r: 5, c: 0 }, e: { r: 8, c: 0 } }
+        { s: { r: 5, c: 0 }, e: { r: 7, c: 0 } }
       ];
 
       const columnasHoja = [];
@@ -2678,39 +2616,20 @@
         if (!et.tieneNiveles) {
           rowTipo.push(et.nombre);
           rowNivel.push("");
-          rowPerfil.push("");
           rowEvento.push("");
-          merges.push({ s: { r: 5, c: colIdx }, e: { r: 8, c: colIdx } });
+          merges.push({ s: { r: 5, c: colIdx }, e: { r: 7, c: colIdx } });
           columnasHoja.push(et.columnas[0]);
           colIdx += 1;
         } else {
           const inicioTipo = colIdx;
           et.niveles.forEach(nd => {
             const inicioNivel = colIdx;
-            if (!nd.tienePerfiles) {
-              nd.perfiles[0].eventos.forEach(ev => {
-                rowTipo.push(colIdx === inicioTipo ? et.nombre : "");
-                rowNivel.push(colIdx === inicioNivel ? nd.nivel : "");
-                rowPerfil.push(ev);
-                rowEvento.push("");
-                merges.push({ s: { r: 7, c: colIdx }, e: { r: 8, c: colIdx } });
-                colIdx += 1;
-              });
-            } else {
-              nd.perfiles.forEach(pd => {
-                const inicioPerfil = colIdx;
-                pd.eventos.forEach((ev, idxEv) => {
-                  rowTipo.push(colIdx === inicioTipo ? et.nombre : "");
-                  rowNivel.push(colIdx === inicioNivel ? nd.nivel : "");
-                  rowPerfil.push(idxEv === 0 ? pd.perfil : "");
-                  rowEvento.push(ev);
-                  colIdx += 1;
-                });
-                if (pd.colspan > 1) {
-                  merges.push({ s: { r: 7, c: inicioPerfil }, e: { r: 7, c: colIdx - 1 } });
-                }
-              });
-            }
+            nd.eventos.forEach((ev, idxEv) => {
+              rowTipo.push(colIdx === inicioTipo ? et.nombre : "");
+              rowNivel.push(idxEv === 0 ? nd.nivel : "");
+              rowEvento.push(ev);
+              colIdx += 1;
+            });
             if (nd.colspan > 1) {
               merges.push({ s: { r: 6, c: inicioNivel }, e: { r: 6, c: colIdx - 1 } });
             }
@@ -2725,11 +2644,10 @@
       const colTotalIdx = colIdx;
       rowTipo.push("TOTAL SEDE");
       rowNivel.push("");
-      rowPerfil.push("");
       rowEvento.push("");
-      merges.push({ s: { r: 5, c: colTotalIdx }, e: { r: 8, c: colTotalIdx } });
+      merges.push({ s: { r: 5, c: colTotalIdx }, e: { r: 7, c: colTotalIdx } });
 
-      aoa.push(rowTipo, rowNivel, rowPerfil, rowEvento);
+      aoa.push(rowTipo, rowNivel, rowEvento);
 
       const totalesCol = {};
       columnasHoja.forEach(c => { totalesCol[c.key] = 0; });
@@ -2756,7 +2674,7 @@
       const ws = XLSX.utils.aoa_to_sheet(aoa);
       ws["!merges"] = merges;
 
-      const filaInicioDatos = 9;
+      const filaInicioDatos = 8;
       const filaTotalIdx = filaInicioDatos + filasExportar.length;
 
       for (let r = 0; r <= filaTotalIdx; r++) {
@@ -2777,18 +2695,12 @@
             continue;
           }
           if (r === 6) {
-            ws[ref].s = (c === 0 || c === colTotalIdx) ? estiloThSede : (rowNivel[c] !== "" || ws[ref].v !== "" ? estiloThNivel : estiloThTipo);
+            if (c === 0 || c === colTotalIdx) { ws[ref].s = estiloThSede; continue; }
+            const colMeta = columnasHoja[c - 1];
+            ws[ref].s = (!colMeta || colMeta.nivel === "-") ? estiloThTipo : estiloThNivel;
             continue;
           }
           if (r === 7) {
-            if (c === 0 || c === colTotalIdx) { ws[ref].s = estiloThSede; continue; }
-            const colMeta = columnasHoja[c - 1];
-            if (!colMeta || colMeta.nivel === "-") ws[ref].s = estiloThTipo;
-            else if (colMeta.perfil === "-") ws[ref].s = estiloThEvento;
-            else ws[ref].s = estiloThPerfil;
-            continue;
-          }
-          if (r === 8) {
             if (c === 0 || c === colTotalIdx) { ws[ref].s = estiloThSede; continue; }
             const colMeta = columnasHoja[c - 1];
             ws[ref].s = (!colMeta || colMeta.nivel === "-") ? estiloThTipo : estiloThEvento;
@@ -2847,17 +2759,17 @@
         }
       }
 
-      const wsrows = [{ hpt: 28 }, { hpt: 19 }, { hpt: 19 }, { hpt: 19 }, { hpt: 10 }, { hpt: 26 }, { hpt: 22 }, { hpt: 22 }, { hpt: 30 }];
+      const wsrows = [{ hpt: 28 }, { hpt: 19 }, { hpt: 19 }, { hpt: 19 }, { hpt: 10 }, { hpt: 26 }, { hpt: 22 }, { hpt: 30 }];
       for (let i = 0; i < filasExportar.length; i++) wsrows.push({ hpt: 20 });
       wsrows.push({ hpt: 24 });
       ws["!rows"] = wsrows;
 
       const wscols = [{ wch: 32 }];
-      columnasHoja.forEach(() => wscols.push({ wch: 22 }));
+      columnasHoja.forEach(() => wscols.push({ wch: 24 }));
       wscols.push({ wch: 14 });
       ws["!cols"] = wscols;
 
-      ws["!freeze"] = { xSplit: 1, ySplit: 9 };
+      ws["!freeze"] = { xSplit: 1, ySplit: 8 };
 
       XLSX.utils.book_append_sheet(wb, ws, "Avance_DIGITALIZACION");
 
