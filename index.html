@@ -2279,13 +2279,34 @@
       }
     }
 
-    async function renderizarTodasLasPaginas() {
+    /*async function renderizarTodasLasPaginas() {
       if (!pdfDocActual) return;
       pdfCanvasContainer.innerHTML = "";
 
       for (let num = 1; num <= pdfDocActual.numPages; num++) {
         const page = await pdfDocActual.getPage(num);
         const viewport = page.getViewport({ scale: escalaActual, rotation: rotacionActual });
+
+        const canvas = document.createElement("canvas");
+        canvas.className = "pdf-page-canvas";
+        const ctx = canvas.getContext("2d");
+        canvas.height = viewport.height;
+        canvas.width = viewport.width;
+
+        pdfCanvasContainer.appendChild(canvas);
+
+        await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+      }
+    }*/
+
+    async function renderizarTodasLasPaginas() {
+      if (!pdfDocActual) return;
+      pdfCanvasContainer.innerHTML = "";
+
+      for (let num = 1; num <= pdfDocActual.numPages; num++) {
+        const page = await pdfDocActual.getPage(num);
+        const rotacionEfectiva = ((page.rotate || 0) + rotacionActual) % 360;
+        const viewport = page.getViewport({ scale: escalaActual, rotation: rotacionEfectiva });
 
         const canvas = document.createElement("canvas");
         canvas.className = "pdf-page-canvas";
