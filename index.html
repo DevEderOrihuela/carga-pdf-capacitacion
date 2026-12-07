@@ -279,6 +279,7 @@
 
     .form-row { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; }
     .form-row-3 { display: grid; grid-template-columns: 1.3fr 0.85fr 1.45fr; gap: 14px; }
+    .form-row-4 { display: grid; grid-template-columns: 1.15fr 0.75fr 1.35fr 1fr; gap: 12px; }
 
     label { font-weight: 600; font-size: 0.85rem; color: #334155; }
 
@@ -732,29 +733,41 @@
       color: #fff;
       font-weight: 700;
       z-index: 3;
-      height: 36px;
+      height: 34px;
     }
 
     .report-table thead tr:nth-child(2) th {
       position: sticky;
-      top: 36px;
+      top: 34px;
       background: #1d4ed8;
       color: #fff;
       font-weight: 600;
       z-index: 3;
-      height: 30px;
+      height: 28px;
       font-size: 0.75rem;
     }
 
     .report-table thead tr:nth-child(3) th {
       position: sticky;
-      top: 66px;
+      top: 62px;
       background: #eff6ff;
       color: #1e3a8a;
       font-weight: 700;
       z-index: 3;
-      height: 30px;
-      font-size: 0.72rem;
+      height: 28px;
+      font-size: 0.71rem;
+      white-space: nowrap;
+    }
+
+    .report-table thead tr:nth-child(4) th {
+      position: sticky;
+      top: 90px;
+      background: #dbeafe;
+      color: #0f172a;
+      font-weight: 700;
+      z-index: 3;
+      height: 28px;
+      font-size: 0.69rem;
       white-space: nowrap;
     }
 
@@ -859,7 +872,7 @@
     }
 
     @media (max-width: 780px) {
-      .form-row, .form-row-3, .visor-filtros, .reporte-filtros, .kpi-grid, .dash-kpi-grid, .card-header-flex {
+      .form-row, .form-row-3, .form-row-4, .visor-filtros, .reporte-filtros, .kpi-grid, .dash-kpi-grid, .card-header-flex {
         grid-template-columns: 1fr;
         flex-direction: column;
       }
@@ -1054,6 +1067,11 @@
               <label for="eventoCapacitacion" id="lblEventoCapacitacion">Inducción / Capacitación *</label>
               <select id="eventoCapacitacion" required></select>
             </div>
+
+            <div class="form-group" id="grupoPerfil" style="display:none;">
+              <label for="perfilSubcarpeta" id="lblPerfilSubcarpeta">Subcarpeta / Grupo *</label>
+              <select id="perfilSubcarpeta"></select>
+            </div>
           </div>
 
           <div class="ruta-box">
@@ -1108,8 +1126,8 @@
             <select id="filtroVisorTipo"><option value="">Todos los tipos</option></select>
           </div>
           <div>
-            <label for="filtroVisorTexto">Buscar archivo / nivel / inducción / capacitación</label>
-            <input type="text" id="filtroVisorTexto" placeholder="Ej. PRIMERA INDUCCIÓN, NIVEL II, CAPACITACIÓN...">
+            <label for="filtroVisorTexto">Buscar archivo / nivel / inducción / grupo</label>
+            <input type="text" id="filtroVisorTexto" placeholder="Ej. PRIMERA INDUCCIÓN, SLE/CAL/CAE, CTL, OPERADOR...">
           </div>
         </div>
 
@@ -1153,7 +1171,7 @@
         <div class="card-header-flex">
           <div>
             <h2>Reporte de Avance de Carga por Sede Operativa</h2>
-            <p id="subtituloReporte">Matriz consolidada con desglose por Nivel e Inducción/Capacitación.</p>
+            <p id="subtituloReporte">Matriz consolidada con desglose por Nivel, Inducción/Capacitación y Grupo.</p>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button type="button" id="btnExportarExcel" class="btn-excel">📊 Exportar a Excel (.XLSX)</button>
@@ -1310,7 +1328,7 @@
     }
 
     const CONFIG = {
-      WEB_APP_URL: "https://script.google.com/macros/s/AKfycbzH9hHXkmjtm83iHtF0NQWz-jmezCZoC06uUxOttdf0Qgpoo5G4_SW78RZaI81EbUqM/exec",
+      WEB_APP_URL: "https://script.google.com/macros/s/AKfycbyBBRB_9tQi8ag-PK7eeLxgGS9bRHDfO33Cig0fDTEOUeRGZrzZxnu59X21Uyg0kq7l/exec",
       MAX_SIZE_MB: 15,
       DEFAULT_DRIVE_VIEW_URL: "https://drive.google.com/drive/folders/1R4OrJ3nSTjeiHnt7yHwJrOnBhY8Ct2Vp"
     };
@@ -1356,7 +1374,20 @@
       ]
     };
 
-    // Mapa ordinal para ordenar las subcarpetas de Listas de Asistencia (primera, segunda, tercera, etc.)
+    // Subcarpetas adicionales únicamente para Nivel II y Nivel III (Nivel I sin cambios)
+    const PERFILES_POR_NIVEL = {
+      "NIVEL I": [],
+      "NIVEL II": ["SLE/CAL/CAE", "CTL"],
+      "NIVEL III": ["APLICADOR/ORIENTADOR", "OPERADOR TECNOLOGICO"]
+    };
+
+    const ORDEN_PERFILES = [
+      "SLE/CAL/CAE",
+      "CTL",
+      "APLICADOR/ORIENTADOR",
+      "OPERADOR TECNOLOGICO"
+    ];
+
     const ORDINALES_MAP = [
       { prefijos: ["PRIMERA", "PRIMER", "1RA", "1RO", "1°"], valor: 1 },
       { prefijos: ["SEGUNDA", "SEGUNDO", "2DA", "2DO", "2°"], valor: 2 },
@@ -1433,6 +1464,8 @@
     const grupoEvento = document.getElementById("grupoEvento");
     const lblEventoCapacitacion = document.getElementById("lblEventoCapacitacion");
     const selectEvento = document.getElementById("eventoCapacitacion");
+    const grupoPerfil = document.getElementById("grupoPerfil");
+    const selectPerfil = document.getElementById("perfilSubcarpeta");
     const rutaPreview = document.getElementById("rutaPreview");
 
     const dropZone = document.getElementById("dropZone");
@@ -1819,22 +1852,47 @@
         selectEvento.appendChild(opt);
       });
 
+      const perfiles = PERFILES_POR_NIVEL[niv] || [];
+      selectPerfil.innerHTML = "";
+      perfiles.forEach(p => {
+        const opt = document.createElement("option");
+        opt.value = p;
+        opt.textContent = p;
+        selectPerfil.appendChild(opt);
+      });
+
       actualizarVistaRuta();
     }
 
     function actualizarVistaRuta() {
       const tipoObj = tiposDocumento.find(t => t.nombre === selectTipo.value);
       const tieneNiveles = tipoObj ? tipoObj.tieneNiveles : false;
+      const perfilesNivel = tieneNiveles ? (PERFILES_POR_NIVEL[selectNivel.value] || []) : [];
+      const tienePerfiles = perfilesNivel.length > 0;
 
       grupoNivel.style.display = tieneNiveles ? "flex" : "none";
       grupoEvento.style.display = tieneNiveles ? "flex" : "none";
+      grupoPerfil.style.display = tienePerfiles ? "flex" : "none";
+
       selectNivel.required = tieneNiveles;
       selectEvento.required = tieneNiveles;
-      filaTipoNivel.className = tieneNiveles ? "form-row-3" : "form-group";
+      selectPerfil.required = tienePerfiles;
+
+      if (!tieneNiveles) {
+        filaTipoNivel.className = "form-group";
+      } else if (tienePerfiles) {
+        filaTipoNivel.className = "form-row-4";
+      } else {
+        filaTipoNivel.className = "form-row-3";
+      }
 
       let ruta = `DIGITALIZACIÓN / ${selectTipo.value}`;
       if (tieneNiveles) {
-        ruta += ` / ${selectNivel.value} / ${selectEvento.value} / ${selectSede.value}`;
+        ruta += ` / ${selectNivel.value} / ${selectEvento.value}`;
+        if (tienePerfiles && selectPerfil.value) {
+          ruta += ` / ${selectPerfil.value}`;
+        }
+        ruta += ` / ${selectSede.value}`;
       } else {
         ruta += ` / ${selectSede.value}`;
       }
@@ -1855,6 +1913,7 @@
     });
     selectNivel.addEventListener("change", actualizarOpcionesNivel);
     selectEvento.addEventListener("change", actualizarVistaRuta);
+    selectPerfil.addEventListener("change", actualizarVistaRuta);
 
     dropZone.addEventListener("click", () => inputArchivo.click());
     dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.classList.add("dragover"); });
@@ -1906,6 +1965,7 @@
             tipoDocumento: selectTipo.value,
             nivel: selectNivel.value,
             eventoCapacitacion: selectEvento.value || "",
+            perfilSubcarpeta: selectPerfil.value || "",
             nombreArchivo: archivoSeleccionado.name,
             base64: base64
           });
@@ -2024,6 +2084,12 @@
         if (ordA !== null && ordB !== null) return ordA - ordB;
         if (ordA !== null) return -1;
         if (ordB !== null) return 1;
+
+        const idxPerfA = ORDEN_PERFILES.indexOf(a.toUpperCase());
+        const idxPerfB = ORDEN_PERFILES.indexOf(b.toUpperCase());
+        if (idxPerfA !== -1 && idxPerfB !== -1) return idxPerfA - idxPerfB;
+        if (idxPerfA !== -1) return -1;
+        if (idxPerfB !== -1) return 1;
       }
       return a.localeCompare(b, "es", { numeric: true });
     }
@@ -2037,7 +2103,7 @@
         if (fSede && d.sede !== fSede) return false;
         if (fTipo && d.tipoDocumento !== fTipo) return false;
         if (fTexto) {
-          const bloque = `${d.archivo} ${d.sede} ${d.tipoDocumento} ${d.nivel} ${d.eventoCapacitacion} ${d.nombreUsuario}`.toLowerCase();
+          const bloque = `${d.archivo} ${d.sede} ${d.tipoDocumento} ${d.nivel} ${d.eventoCapacitacion} ${d.perfilSubcarpeta || ""} ${d.nombreUsuario}`.toLowerCase();
           if (!bloque.includes(fTexto)) return false;
         }
         return true;
@@ -2060,9 +2126,6 @@
       `;
       listaDocumentosVisor.appendChild(toolbar);
 
-      // Jerarquía exacta según esquema:
-      // - Actas / Nuevos Tipos Documentarios: Tipo -> Sede Operativa -> Archivo
-      // - LISTAS DE ASISTENCIA: Tipo -> Nivel -> Inducción/Capacitación -> Sede Operativa -> Archivo
       const raiz = { hijos: {}, docs: [], total: 0 };
 
       filtrados.forEach(doc => {
@@ -2073,6 +2136,9 @@
           rutaCarpetas.push(nivelBase);
           if (doc.eventoCapacitacion && doc.eventoCapacitacion !== "-") {
             rutaCarpetas.push(doc.eventoCapacitacion.trim());
+          }
+          if (doc.perfilSubcarpeta && doc.perfilSubcarpeta !== "-") {
+            rutaCarpetas.push(doc.perfilSubcarpeta.trim());
           }
           rutaCarpetas.push(doc.sede || "SIN SEDE");
         } else {
@@ -2279,26 +2345,6 @@
       }
     }
 
-    /*async function renderizarTodasLasPaginas() {
-      if (!pdfDocActual) return;
-      pdfCanvasContainer.innerHTML = "";
-
-      for (let num = 1; num <= pdfDocActual.numPages; num++) {
-        const page = await pdfDocActual.getPage(num);
-        const viewport = page.getViewport({ scale: escalaActual, rotation: rotacionActual });
-
-        const canvas = document.createElement("canvas");
-        canvas.className = "pdf-page-canvas";
-        const ctx = canvas.getContext("2d");
-        canvas.height = viewport.height;
-        canvas.width = viewport.width;
-
-        pdfCanvasContainer.appendChild(canvas);
-
-        await page.render({ canvasContext: ctx, viewport: viewport }).promise;
-      }
-    }*/
-
     async function renderizarTodasLasPaginas() {
       if (!pdfDocActual) return;
       pdfCanvasContainer.innerHTML = "";
@@ -2444,7 +2490,7 @@
 
         reporteDataCache = data;
         reporteEstado.classList.add("hidden");
-        subtituloReporte.textContent = `Matriz consolidada con desglose por Nivel e Inducción/Capacitación • Generado: ${data.generadoEn}`;
+        subtituloReporte.textContent = `Matriz consolidada con desglose por Nivel, Inducción/Capacitación y Grupo • Generado: ${data.generadoEn}`;
         renderizarTablaReporte();
       } catch (err) {
         mostrarAlerta(reporteEstado, err.message || "Error al generar el reporte de avance.", "error");
@@ -2476,32 +2522,41 @@
       document.getElementById("kpiSedesActivas").textContent = `${sedesConCarga} / ${filas.length}`;
       document.getElementById("kpiTiposActivos").textContent = estructuraTipos.length;
 
-      let tr1 = `<tr><th rowspan="3">SEDE OPERATIVA</th>`;
+      let tr1 = `<tr><th rowspan="4">SEDE OPERATIVA</th>`;
       let tr2 = `<tr>`;
       let tr3 = `<tr>`;
+      let tr4 = `<tr>`;
 
       const columnasHojaOrdenadas = [];
 
       estructuraTipos.forEach(et => {
         if (!et.tieneNiveles) {
-          tr1 += `<th rowspan="3">${et.nombre}</th>`;
+          tr1 += `<th rowspan="4">${et.nombre}</th>`;
           columnasHojaOrdenadas.push(et.columnas[0]);
         } else {
           tr1 += `<th colspan="${et.colspan}">${et.nombre}</th>`;
           et.niveles.forEach(nd => {
             tr2 += `<th colspan="${nd.colspan}">${nd.nivel}</th>`;
-            nd.eventos.forEach(ev => {
-              tr3 += `<th>${ev}</th>`;
+            nd.eventos.forEach(evObj => {
+              if (!evObj.perfiles || evObj.perfiles.length === 0) {
+                tr3 += `<th rowspan="2">${evObj.evento}</th>`;
+              } else {
+                tr3 += `<th colspan="${evObj.colspan}">${evObj.evento}</th>`;
+                evObj.perfiles.forEach(perf => {
+                  tr4 += `<th>${perf}</th>`;
+                });
+              }
             });
           });
           et.columnas.forEach(col => columnasHojaOrdenadas.push(col));
         }
       });
 
-      tr1 += `<th rowspan="3">TOTAL SEDE</th></tr>`;
+      tr1 += `<th rowspan="4">TOTAL SEDE</th></tr>`;
       tr2 += `</tr>`;
       tr3 += `</tr>`;
-      theadReporte.innerHTML = tr1 + tr2 + tr3;
+      tr4 += `</tr>`;
+      theadReporte.innerHTML = tr1 + tr2 + tr3 + tr4;
 
       const totalesCol = {};
       columnasHojaOrdenadas.forEach(c => { totalesCol[c.key] = 0; });
@@ -2602,6 +2657,13 @@
 
       const estiloThEvento = {
         font: { name: "Calibri", sz: 9, bold: true, color: { rgb: "1E3A8A" } },
+        fill: { fgColor: { rgb: "EFF6FF" } },
+        border: bordeFino,
+        alignment: { horizontal: "center", vertical: "center", wrapText: true }
+      };
+
+      const estiloThPerfil = {
+        font: { name: "Calibri", sz: 8, bold: true, color: { rgb: "0F172A" } },
         fill: { fgColor: { rgb: "DBEAFE" } },
         border: bordeFino,
         alignment: { horizontal: "center", vertical: "center", wrapText: true }
@@ -2625,9 +2687,10 @@
       const rowTipo = ["SEDE OPERATIVA"];
       const rowNivel = [""];
       const rowEvento = [""];
+      const rowPerfil = [""];
       const merges = [
         { s: { r: 0, c: 0 }, e: { r: 0, c: ultimaColIdx } },
-        { s: { r: 5, c: 0 }, e: { r: 7, c: 0 } }
+        { s: { r: 5, c: 0 }, e: { r: 8, c: 0 } }
       ];
 
       const columnasHoja = [];
@@ -2638,18 +2701,35 @@
           rowTipo.push(et.nombre);
           rowNivel.push("");
           rowEvento.push("");
-          merges.push({ s: { r: 5, c: colIdx }, e: { r: 7, c: colIdx } });
+          rowPerfil.push("");
+          merges.push({ s: { r: 5, c: colIdx }, e: { r: 8, c: colIdx } });
           columnasHoja.push(et.columnas[0]);
           colIdx += 1;
         } else {
           const inicioTipo = colIdx;
           et.niveles.forEach(nd => {
             const inicioNivel = colIdx;
-            nd.eventos.forEach((ev, idxEv) => {
-              rowTipo.push(colIdx === inicioTipo ? et.nombre : "");
-              rowNivel.push(idxEv === 0 ? nd.nivel : "");
-              rowEvento.push(ev);
-              colIdx += 1;
+            nd.eventos.forEach(evObj => {
+              const inicioEvento = colIdx;
+              if (!evObj.perfiles || evObj.perfiles.length === 0) {
+                rowTipo.push(colIdx === inicioTipo ? et.nombre : "");
+                rowNivel.push(colIdx === inicioNivel ? nd.nivel : "");
+                rowEvento.push(evObj.evento);
+                rowPerfil.push("");
+                merges.push({ s: { r: 7, c: colIdx }, e: { r: 8, c: colIdx } });
+                colIdx += 1;
+              } else {
+                evObj.perfiles.forEach(perf => {
+                  rowTipo.push(colIdx === inicioTipo ? et.nombre : "");
+                  rowNivel.push(colIdx === inicioNivel ? nd.nivel : "");
+                  rowEvento.push(colIdx === inicioEvento ? evObj.evento : "");
+                  rowPerfil.push(perf);
+                  colIdx += 1;
+                });
+                if (evObj.colspan > 1) {
+                  merges.push({ s: { r: 7, c: inicioEvento }, e: { r: 7, c: colIdx - 1 } });
+                }
+              }
             });
             if (nd.colspan > 1) {
               merges.push({ s: { r: 6, c: inicioNivel }, e: { r: 6, c: colIdx - 1 } });
@@ -2666,9 +2746,10 @@
       rowTipo.push("TOTAL SEDE");
       rowNivel.push("");
       rowEvento.push("");
-      merges.push({ s: { r: 5, c: colTotalIdx }, e: { r: 7, c: colTotalIdx } });
+      rowPerfil.push("");
+      merges.push({ s: { r: 5, c: colTotalIdx }, e: { r: 8, c: colTotalIdx } });
 
-      aoa.push(rowTipo, rowNivel, rowEvento);
+      aoa.push(rowTipo, rowNivel, rowEvento, rowPerfil);
 
       const totalesCol = {};
       columnasHoja.forEach(c => { totalesCol[c.key] = 0; });
@@ -2695,7 +2776,7 @@
       const ws = XLSX.utils.aoa_to_sheet(aoa);
       ws["!merges"] = merges;
 
-      const filaInicioDatos = 8;
+      const filaInicioDatos = 9;
       const filaTotalIdx = filaInicioDatos + filasExportar.length;
 
       for (let r = 0; r <= filaTotalIdx; r++) {
@@ -2725,6 +2806,14 @@
             if (c === 0 || c === colTotalIdx) { ws[ref].s = estiloThSede; continue; }
             const colMeta = columnasHoja[c - 1];
             ws[ref].s = (!colMeta || colMeta.nivel === "-") ? estiloThTipo : estiloThEvento;
+            continue;
+          }
+          if (r === 8) {
+            if (c === 0 || c === colTotalIdx) { ws[ref].s = estiloThSede; continue; }
+            const colMeta = columnasHoja[c - 1];
+            if (!colMeta || colMeta.nivel === "-") ws[ref].s = estiloThTipo;
+            else if (colMeta.perfil === "-") ws[ref].s = estiloThEvento;
+            else ws[ref].s = estiloThPerfil;
             continue;
           }
 
@@ -2780,17 +2869,17 @@
         }
       }
 
-      const wsrows = [{ hpt: 28 }, { hpt: 19 }, { hpt: 19 }, { hpt: 19 }, { hpt: 10 }, { hpt: 26 }, { hpt: 22 }, { hpt: 30 }];
+      const wsrows = [{ hpt: 28 }, { hpt: 19 }, { hpt: 19 }, { hpt: 19 }, { hpt: 10 }, { hpt: 26 }, { hpt: 22 }, { hpt: 28 }, { hpt: 24 }];
       for (let i = 0; i < filasExportar.length; i++) wsrows.push({ hpt: 20 });
       wsrows.push({ hpt: 24 });
       ws["!rows"] = wsrows;
 
       const wscols = [{ wch: 32 }];
-      columnasHoja.forEach(() => wscols.push({ wch: 24 }));
+      columnasHoja.forEach(() => wscols.push({ wch: 22 }));
       wscols.push({ wch: 14 });
       ws["!cols"] = wscols;
 
-      ws["!freeze"] = { xSplit: 1, ySplit: 8 };
+      ws["!freeze"] = { xSplit: 1, ySplit: 9 };
 
       XLSX.utils.book_append_sheet(wb, ws, "Avance_DIGITALIZACION");
 
