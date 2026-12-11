@@ -1017,7 +1017,7 @@
         <div class="card-header-flex">
           <div>
             <h2>Carga de Documentos Oficiales</h2>
-            <p>Seleccione la ubicación y adjunte el archivo PDF escaneado (máx. 15 MB).</p>
+            <p>Seleccione la ubicación y adjunte el archivo PDF escaneado (máx. 35 MB).</p>
           </div>
           <button type="button" id="btnToggleNuevoTipo" class="btn-secondary hidden">+ Nuevo Tipo Documental</button>
         </div>
@@ -1085,7 +1085,7 @@
               <input type="file" id="archivo" accept="application/pdf,.pdf" hidden>
               <div class="drop-icon">PDF</div>
               <p class="drop-title">Arrastra tu archivo PDF aquí o <span class="link-text">haz clic para examinar</span></p>
-              <small id="fileInfo" class="drop-sub">Solo formato .PDF • Tamaño máximo 15 MB</small>
+              <small id="fileInfo" class="drop-sub">Solo formato .PDF • Tamaño máximo 35 MB</small>
             </div>
           </div>
 
@@ -1329,7 +1329,7 @@
 
     const CONFIG = {
       WEB_APP_URL: "https://script.google.com/macros/s/AKfycbyBBRB_9tQi8ag-PK7eeLxgGS9bRHDfO33Cig0fDTEOUeRGZrzZxnu59X21Uyg0kq7l/exec",
-      MAX_SIZE_MB: 15,
+      MAX_SIZE_MB: 35,
       DEFAULT_DRIVE_VIEW_URL: "https://drive.google.com/drive/folders/1R4OrJ3nSTjeiHnt7yHwJrOnBhY8Ct2Vp"
     };
 
@@ -1979,7 +1979,7 @@
             archivoSeleccionado = null;
             inputArchivo.value = "";
             dropZone.classList.remove("has-file");
-            fileInfo.textContent = "Solo formato .PDF • Tamaño máximo 15 MB";
+            fileInfo.textContent = "Solo formato .PDF • Tamaño máximo 35 MB";
           } else {
             mostrarAlerta(mensaje, `Error: ${res.error}`, "error");
           }
