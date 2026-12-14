@@ -693,13 +693,98 @@
 
     .reporte-filtros {
       display: grid;
-      grid-template-columns: 1.5fr 1fr;
+      grid-template-columns: 1.2fr 1fr 1.4fr;
       gap: 14px;
       margin-bottom: 16px;
       background: #f8fafc;
       padding: 12px 16px;
       border-radius: 10px;
       border: 1px solid #e2e8f0;
+    }
+
+    .multi-select-box {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .multi-select-btn {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.93rem;
+      background: #fff;
+      color: var(--text);
+      font-family: inherit;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .multi-select-btn:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+
+    .multi-select-btn span:first-child {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .multi-select-menu {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      z-index: 20;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.15);
+      max-height: 290px;
+      overflow-y: auto;
+      padding: 6px;
+    }
+
+    .multi-select-item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.84rem;
+      font-weight: 500;
+      color: #1e293b;
+      margin: 0;
+    }
+
+    .multi-select-item:hover {
+      background: #f1f5f9;
+    }
+
+    .multi-select-item.all-option {
+      font-weight: 700;
+      color: var(--primary-dark);
+      border-bottom: 1px solid #e2e8f0;
+      border-radius: 6px 6px 0 0;
+      margin-bottom: 4px;
+      padding-bottom: 9px;
+    }
+
+    .multi-select-item input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--primary);
+      cursor: pointer;
+      flex-shrink: 0;
     }
 
     .table-scroll-wrapper {
@@ -1215,6 +1300,14 @@
               <option value="CON_CARGA">Solo sedes con archivos cargados (&gt; 0)</option>
               <option value="SIN_CARGA">Solo sedes pendientes (0 archivos)</option>
             </select>
+          </div>
+          <div class="multi-select-box" id="contenedorFiltroTiposReporte">
+            <label for="btnFiltroReporteTipos">Tipos Documentarios</label>
+            <button type="button" id="btnFiltroReporteTipos" class="multi-select-btn">
+              <span id="lblFiltroReporteTipos">Todos los tipos documentarios</span>
+              <span>▼</span>
+            </button>
+            <div id="menuFiltroReporteTipos" class="multi-select-menu hidden"></div>
           </div>
         </div>
 
@@ -2471,16 +2564,56 @@
     });
 
     // --- MÓDULO REPORTES ---
+      // --- MÓDULO REPORTES ---
     const reporteEstado = document.getElementById("reporteEstado");
     const filtroReporteSede = document.getElementById("filtroReporteSede");
     const filtroReporteEstado = document.getElementById("filtroReporteEstado");
+    const contenedorFiltroTiposReporte = document.getElementById("contenedorFiltroTiposReporte");
+    const btnFiltroReporteTipos = document.getElementById("btnFiltroReporteTipos");
+    const lblFiltroReporteTipos = document.getElementById("lblFiltroReporteTipos");
+    const menuFiltroReporteTipos = document.getElementById("menuFiltroReporteTipos");
     const theadReporte = document.getElementById("theadReporte");
     const tbodyReporte = document.getElementById("tbodyReporte");
     const subtituloReporte = document.getElementById("subtituloReporte");
 
+    let tiposReporteSeleccionados = null;
+
+    btnFiltroReporteTipos.addEventListener("click", () => {
+      menuFiltroReporteTipos.classList.toggle("hidden");
+    });
+
+    document.addEventListener("click", (e) => {
+      if (contenedorFiltroTiposReporte && !contenedorFiltroTiposReporte.contains(e.target)) {
+        menuFiltroReporteTipos.classList.add("hidden");
+      }
+    });
+
     document.getElementById("btnRefrescarReporte").addEventListener("click", cargarReporteAvance);
     filtroReporteSede.addEventListener("input", renderizarTablaReporte);
     filtroReporteEstado.addEventListener("change", renderizarTablaReporte);
+
+    function normalizarSinTildes(texto) {
+      return String(texto || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .trim()
+        .toUpperCase();
+    }
+
+    function obtenerPrioridadTipoDocumento(et) {
+      const nombre = normalizarSinTildes(et && et.nombre);
+      if (nombre.startsWith("ACTA DE RECEPCION") || nombre.startsWith("ACTAS DE RECEPCION")) return 1;
+      if (nombre.startsWith("ACTA DE DEVOLUCION") || nombre.startsWith("ACTAS DE DEVOLUCION")) return 2;
+      if (nombre === "LISTAS DE ASISTENCIA" || nombre === "LISTA DE ASISTENCIA" || et.tieneNiveles) return 4;
+      return 3;
+    }
+
+    function obtenerEstructuraTiposOrdenada(listaTipos) {
+      return (listaTipos || [])
+        .map((et, idx) => ({ et, idx, prioridad: obtenerPrioridadTipoDocumento(et) }))
+        .sort((a, b) => (a.prioridad - b.prioridad) || (a.idx - b.idx))
+        .map(item => item.et);
+    }
 
     async function cargarReporteAvance() {
       mostrarAlerta(reporteEstado, "Calculando avance por sede, tipo documental, nivel e inducción/capacitación...", "info");
@@ -2496,6 +2629,16 @@
         }
 
         reporteDataCache = data;
+        const tiposOrdenados = obtenerEstructuraTiposOrdenada(data.estructuraTipos);
+
+        if (tiposReporteSeleccionados === null) {
+          tiposReporteSeleccionados = new Set(tiposOrdenados.map(t => t.nombre));
+        } else {
+          const validos = new Set(tiposOrdenados.map(t => t.nombre));
+          tiposReporteSeleccionados = new Set([...tiposReporteSeleccionados].filter(n => validos.has(n)));
+        }
+
+        renderizarMenuTiposReporte(tiposOrdenados);
         reporteEstado.classList.add("hidden");
         subtituloReporte.textContent = `Matriz consolidada con desglose por Nivel, Inducción/Capacitación y Grupo • Generado: ${data.generadoEn}`;
         renderizarTablaReporte();
@@ -2504,20 +2647,102 @@
       }
     }
 
-    function normalizarSinTildes(texto) {
-      return String(texto || "")
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .trim()
-        .toUpperCase();
+    function renderizarMenuTiposReporte(tiposOrdenados) {
+      menuFiltroReporteTipos.innerHTML = "";
+
+      const itemTodos = document.createElement("label");
+      itemTodos.className = "multi-select-item all-option";
+      const chkTodos = document.createElement("input");
+      chkTodos.type = "checkbox";
+      chkTodos.checked = tiposReporteSeleccionados.size === tiposOrdenados.length && tiposOrdenados.length > 0;
+      chkTodos.indeterminate = tiposReporteSeleccionados.size > 0 && tiposReporteSeleccionados.size < tiposOrdenados.length;
+
+      chkTodos.addEventListener("change", () => {
+        if (chkTodos.checked) {
+          tiposReporteSeleccionados = new Set(tiposOrdenados.map(t => t.nombre));
+        } else {
+          tiposReporteSeleccionados.clear();
+        }
+        renderizarMenuTiposReporte(tiposOrdenados);
+        renderizarTablaReporte();
+      });
+
+      const spanTodos = document.createElement("span");
+      spanTodos.textContent = `Seleccionar todos (${tiposOrdenados.length})`;
+      itemTodos.appendChild(chkTodos);
+      itemTodos.appendChild(spanTodos);
+      menuFiltroReporteTipos.appendChild(itemTodos);
+
+      tiposOrdenados.forEach(et => {
+        const item = document.createElement("label");
+        item.className = "multi-select-item";
+
+        const chk = document.createElement("input");
+        chk.type = "checkbox";
+        chk.checked = tiposReporteSeleccionados.has(et.nombre);
+
+        chk.addEventListener("change", () => {
+          if (chk.checked) {
+            tiposReporteSeleccionados.add(et.nombre);
+          } else {
+            tiposReporteSeleccionados.delete(et.nombre);
+          }
+          renderizarMenuTiposReporte(tiposOrdenados);
+          renderizarTablaReporte();
+        });
+
+        const span = document.createElement("span");
+        span.textContent = et.nombre;
+
+        item.appendChild(chk);
+        item.appendChild(span);
+        menuFiltroReporteTipos.appendChild(item);
+      });
+
+      actualizarTextoBotonTiposReporte(tiposOrdenados);
     }
 
-    function obtenerFilasReporteFiltradas() {
+    function actualizarTextoBotonTiposReporte(tiposOrdenados) {
+      const total = tiposOrdenados.length;
+      const sel = tiposReporteSeleccionados ? tiposReporteSeleccionados.size : total;
+
+      if (sel === 0) {
+        lblFiltroReporteTipos.textContent = "Ningún tipo seleccionado";
+      } else if (sel === total) {
+        lblFiltroReporteTipos.textContent = `Todos los tipos (${total})`;
+      } else if (sel === 1) {
+        lblFiltroReporteTipos.textContent = [...tiposReporteSeleccionados][0];
+      } else {
+        lblFiltroReporteTipos.textContent = `${sel} de ${total} tipos seleccionados`;
+      }
+    }
+
+    function obtenerEstructuraTiposFiltrada() {
+      if (!reporteDataCache) return [];
+      const ordenados = obtenerEstructuraTiposOrdenada(reporteDataCache.estructuraTipos);
+      if (!tiposReporteSeleccionados) return ordenados;
+      return ordenados.filter(et => tiposReporteSeleccionados.has(et.nombre));
+    }
+
+    function obtenerFilasReporteFiltradas(estructuraTiposActivos = null) {
       if (!reporteDataCache) return [];
       const textoSede = normalizarSinTildes(filtroReporteSede.value);
       const estadoFiltro = filtroReporteEstado.value;
+      const tiposVisibles = estructuraTiposActivos || obtenerEstructuraTiposFiltrada();
+
+      const keysVisibles = [];
+      tiposVisibles.forEach(et => {
+        et.columnas.forEach(col => keysVisibles.push(col.key));
+      });
 
       return reporteDataCache.filas
+        .map(f => {
+          let totalFiltrado = 0;
+          keysVisibles.forEach(k => {
+            totalFiltrado += (f.conteos[k] || 0);
+          });
+          return { ...f, total: totalFiltrado };
+        })
         .filter(f => {
           if (textoSede && !normalizarSinTildes(f.sede).includes(textoSede)) return false;
           if (estadoFiltro === "CON_CARGA" && f.total === 0) return false;
@@ -2529,27 +2754,21 @@
         );
     }
 
-    function obtenerPrioridadTipoDocumento(et) {
-      const nombre = normalizarSinTildes(et && et.nombre);
-      if (nombre.startsWith("ACTA DE RECEPCION") || nombre.startsWith("ACTAS DE RECEPCION")) return 1;
-      if (nombre.startsWith("ACTA DE DEVOLUCION") || nombre.startsWith("ACTAS DE DEVOLUCION")) return 2;
-      if (nombre === "LISTAS DE ASISTENCIA" || nombre === "LISTA DE ASISTENCIA" || et.tieneNiveles) return 4;
-      return 3; // Otros tipos documentarios actuales o creados a futuro
-    }
-
-    function obtenerEstructuraTiposOrdenada(listaTipos) {
-      return (listaTipos || [])
-        .map((et, idx) => ({ et, idx, prioridad: obtenerPrioridadTipoDocumento(et) }))
-        .sort((a, b) => (a.prioridad - b.prioridad) || (a.idx - b.idx))
-        .map(item => item.et);
-    }
-
     function renderizarTablaReporte() {
       if (!reporteDataCache) return;
 
-      const { filas } = reporteDataCache;
-      const estructuraTipos = obtenerEstructuraTiposOrdenada(reporteDataCache.estructuraTipos);
-      const filasFiltradas = obtenerFilasReporteFiltradas();
+      const estructuraTipos = obtenerEstructuraTiposFiltrada();
+      if (!estructuraTipos.length) {
+        theadReporte.innerHTML = "";
+        tbodyReporte.innerHTML = `<tr><td style="text-align:center;color:#64748b;padding:24px;">Seleccione al menos un tipo documentario en el filtro superior para visualizar la matriz.</td></tr>`;
+        document.getElementById("kpiTotalDocs").textContent = "0";
+        document.getElementById("kpiSedesActivas").textContent = `0 / ${reporteDataCache.filas.length}`;
+        document.getElementById("kpiTiposActivos").textContent = "0";
+        return;
+      }
+
+      const filas = obtenerFilasReporteFiltradas(estructuraTipos);
+      const filasFiltradas = filas;
 
       const totalGeneralDocs = filas.reduce((acc, f) => acc + f.total, 0);
       const sedesConCarga = filas.filter(f => f.total > 0).length;
@@ -2629,9 +2848,14 @@
     document.getElementById("btnExportarExcel").addEventListener("click", () => {
       if (!reporteDataCache || !window.XLSX) return;
 
+      const estructuraTipos = obtenerEstructuraTiposFiltrada();
+      if (!estructuraTipos.length) {
+        alert("Seleccione al menos un tipo documentario antes de exportar a Excel.");
+        return;
+      }
+
       const { generadoEn, timestampArchivo, usuarioGenerador, ambito } = reporteDataCache;
-      const estructuraTipos = obtenerEstructuraTiposOrdenada(reporteDataCache.estructuraTipos);
-      const filasExportar = obtenerFilasReporteFiltradas();
+      const filasExportar = obtenerFilasReporteFiltradas(estructuraTipos);
 
       const ahoraLocal = new Date();
       const fechaHoraExport = ahoraLocal.toLocaleString("es-PE", { hour12: false });
