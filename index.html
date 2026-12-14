@@ -2764,6 +2764,7 @@
       columnasHoja.forEach(c => { totalesCol[c.key] = 0; });
       let granTotal = 0;
 
+      const filasSedesExcel = [];
       filasExportar.forEach(f => {
         const filaExcel = [f.sede];
         columnasHoja.forEach(c => {
@@ -2773,22 +2774,26 @@
         });
         granTotal += f.total;
         filaExcel.push(f.total);
-        aoa.push(filaExcel);
+        filasSedesExcel.push(filaExcel);
       });
 
       const filaTotalesExcel = [`TOTAL GENERAL (${filasExportar.length} sedes)`];
       columnasHoja.forEach(c => filaTotalesExcel.push(totalesCol[c.key]));
       filaTotalesExcel.push(granTotal);
+
+      // Insertar TOTAL GENERAL como primera fila de datos (fila 10 en Excel) y luego las sedes
       aoa.push(filaTotalesExcel);
+      filasSedesExcel.forEach(filaSede => aoa.push(filaSede));
 
       const wb = XLSX.utils.book_new();
       const ws = XLSX.utils.aoa_to_sheet(aoa);
       ws["!merges"] = merges;
 
-      const filaInicioDatos = 9;
-      const filaTotalIdx = filaInicioDatos + filasExportar.length;
+      const filaTotalIdx = 9;
+      const filaInicioSedes = 10;
+      const ultimaFilaIdx = 9 + filasExportar.length;
 
-      for (let r = 0; r <= filaTotalIdx; r++) {
+      for (let r = 0; r <= ultimaFilaIdx; r++) {
         for (let c = 0; c <= ultimaColIdx; c++) {
           const ref = XLSX.utils.encode_cell({ r, c });
           if (!ws[ref]) ws[ref] = { t: "s", v: "" };
@@ -2841,8 +2846,8 @@
             continue;
           }
 
-          if (r >= filaInicioDatos && r < filaTotalIdx && c <= colTotalIdx) {
-            const esFilaPar = (r % 2 === 0);
+          if (r >= filaInicioSedes && r <= ultimaFilaIdx && c <= colTotalIdx) {
+            const esFilaPar = ((r - filaInicioSedes) % 2 === 1);
             const valorNum = Number(ws[ref].v || 0);
 
             if (c === 0) {
@@ -2878,9 +2883,8 @@
         }
       }
 
-      const wsrows = [{ hpt: 28 }, { hpt: 19 }, { hpt: 19 }, { hpt: 19 }, { hpt: 10 }, { hpt: 26 }, { hpt: 22 }, { hpt: 28 }, { hpt: 24 }];
+      const wsrows = [{ hpt: 28 }, { hpt: 19 }, { hpt: 19 }, { hpt: 19 }, { hpt: 10 }, { hpt: 26 }, { hpt: 22 }, { hpt: 28 }, { hpt: 24 }, { hpt: 24 }];
       for (let i = 0; i < filasExportar.length; i++) wsrows.push({ hpt: 20 });
-      wsrows.push({ hpt: 24 });
       ws["!rows"] = wsrows;
 
       const wscols = [{ wch: 32 }];
@@ -2888,7 +2892,7 @@
       wscols.push({ wch: 14 });
       ws["!cols"] = wscols;
 
-      ws["!freeze"] = { xSplit: 1, ySplit: 9 };
+      ws["!freeze"] = { xSplit: 1, ySplit: 10 };
 
       XLSX.utils.book_append_sheet(wb, ws, "Avance_DIGITALIZACION");
 
