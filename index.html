@@ -774,7 +774,7 @@
     .report-table thead tr:nth-child(1) th:first-child {
       position: sticky;
       left: 0;
-      z-index: 5;
+      z-index: 7;
       background: #0a355c;
       text-align: left;
       min-width: 240px;
@@ -794,22 +794,31 @@
     .report-table tbody tr:hover td { background: #f1f5f9; }
     .report-table tbody tr:hover td:first-child { background: #e2e8f0; }
 
-    .report-table tfoot td {
+    .report-table tbody tr.fila-total-general td {
       position: sticky;
-      bottom: 0;
+      top: 118px;
       background: #e2e8f0;
       font-weight: 800;
       color: #0f172a;
-      z-index: 3;
+      z-index: 4;
       border-top: 2px solid #94a3b8;
+      border-bottom: 2px solid #94a3b8;
     }
 
-    .report-table tfoot td:first-child {
+    .report-table tbody tr.fila-total-general td:first-child {
       position: sticky;
       left: 0;
-      z-index: 5;
+      z-index: 6;
       background: #cbd5e1;
       text-align: left;
+    }
+
+    .report-table tbody tr.fila-total-general:hover td {
+      background: #dbeafe;
+    }
+
+    .report-table tbody tr.fila-total-general:hover td:first-child {
+      background: #cbd5e1;
     }
 
     .count-pill {
@@ -1214,8 +1223,7 @@
         <div class="table-scroll-wrapper">
           <table class="report-table" id="tablaReporteAvance">
             <thead id="theadReporte"></thead>
-            <tbody id="tbodyReporte"></tbody>
-            <tfoot id="tfootReporte"></tfoot>
+            <tbody id="tbodyReporte"></tbody>            
           </table>
         </div>
       </div>
@@ -2468,7 +2476,6 @@
     const filtroReporteEstado = document.getElementById("filtroReporteEstado");
     const theadReporte = document.getElementById("theadReporte");
     const tbodyReporte = document.getElementById("tbodyReporte");
-    const tfootReporte = document.getElementById("tfootReporte");
     const subtituloReporte = document.getElementById("subtituloReporte");
 
     document.getElementById("btnRefrescarReporte").addEventListener("click", cargarReporteAvance);
@@ -2564,29 +2571,31 @@
 
       if (!filasFiltradas.length) {
         tbodyReporte.innerHTML = `<tr><td colspan="${columnasHojaOrdenadas.length + 2}" style="text-align:center;color:#64748b;padding:24px;">No hay sedes que coincidan con el filtro aplicado.</td></tr>`;
-      } else {
-        let bodyHtml = "";
-        filasFiltradas.forEach(f => {
-          bodyHtml += `<tr><td>${f.sede}</td>`;
-          columnasHojaOrdenadas.forEach(c => {
-            const cant = f.conteos[c.key] || 0;
-            totalesCol[c.key] += cant;
-            const clasePill = cant > 0 ? "count-pill count-positive" : "count-pill count-zero";
-            bodyHtml += `<td><span class="${clasePill}">${cant}</span></td>`;
-          });
-          granTotalFiltrado += f.total;
-          const claseTotal = f.total > 0 ? "count-pill count-total" : "count-pill count-zero";
-          bodyHtml += `<td><span class="${claseTotal}">${f.total}</span></td></tr>`;
-        });
-        tbodyReporte.innerHTML = bodyHtml;
+        return;
       }
 
-      let footHtml = `<tr><td>TOTAL GENERAL (${filasFiltradas.length} sedes)</td>`;
-      columnasHojaOrdenadas.forEach(c => {
-        footHtml += `<td>${totalesCol[c.key]}</td>`;
+      let bodyHtml = "";
+      filasFiltradas.forEach(f => {
+        bodyHtml += `<tr><td>${f.sede}</td>`;
+        columnasHojaOrdenadas.forEach(c => {
+          const cant = f.conteos[c.key] || 0;
+          totalesCol[c.key] += cant;
+          const clasePill = cant > 0 ? "count-pill count-positive" : "count-pill count-zero";
+          bodyHtml += `<td><span class="${clasePill}">${cant}</span></td>`;
+        });
+        granTotalFiltrado += f.total;
+        const claseTotal = f.total > 0 ? "count-pill count-total" : "count-pill count-zero";
+        bodyHtml += `<td><span class="${claseTotal}">${f.total}</span></td></tr>`;
       });
-      footHtml += `<td>${granTotalFiltrado}</td></tr>`;
-      tfootReporte.innerHTML = footHtml;
+
+      const altoHeader = theadReporte.offsetHeight || 118;
+      let totalRowHtml = `<tr class="fila-total-general"><td style="top:${altoHeader}px;">TOTAL GENERAL (${filasFiltradas.length} sedes)</td>`;
+      columnasHojaOrdenadas.forEach(c => {
+        totalRowHtml += `<td style="top:${altoHeader}px;">${totalesCol[c.key]}</td>`;
+      });
+      totalRowHtml += `<td style="top:${altoHeader}px;">${granTotalFiltrado}</td></tr>`;
+
+      tbodyReporte.innerHTML = totalRowHtml + bodyHtml;
     }
 
     document.getElementById("btnExportarExcel").addEventListener("click", () => {
