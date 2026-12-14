@@ -2529,10 +2529,26 @@
         );
     }
 
+    function obtenerPrioridadTipoDocumento(et) {
+      const nombre = normalizarSinTildes(et && et.nombre);
+      if (nombre.startsWith("ACTA DE RECEPCION") || nombre.startsWith("ACTAS DE RECEPCION")) return 1;
+      if (nombre.startsWith("ACTA DE DEVOLUCION") || nombre.startsWith("ACTAS DE DEVOLUCION")) return 2;
+      if (nombre === "LISTAS DE ASISTENCIA" || nombre === "LISTA DE ASISTENCIA" || et.tieneNiveles) return 4;
+      return 3; // Otros tipos documentarios actuales o creados a futuro
+    }
+
+    function obtenerEstructuraTiposOrdenada(listaTipos) {
+      return (listaTipos || [])
+        .map((et, idx) => ({ et, idx, prioridad: obtenerPrioridadTipoDocumento(et) }))
+        .sort((a, b) => (a.prioridad - b.prioridad) || (a.idx - b.idx))
+        .map(item => item.et);
+    }
+
     function renderizarTablaReporte() {
       if (!reporteDataCache) return;
 
-      const { estructuraTipos, filas } = reporteDataCache;
+      const { filas } = reporteDataCache;
+      const estructuraTipos = obtenerEstructuraTiposOrdenada(reporteDataCache.estructuraTipos);
       const filasFiltradas = obtenerFilasReporteFiltradas();
 
       const totalGeneralDocs = filas.reduce((acc, f) => acc + f.total, 0);
@@ -2613,7 +2629,8 @@
     document.getElementById("btnExportarExcel").addEventListener("click", () => {
       if (!reporteDataCache || !window.XLSX) return;
 
-      const { estructuraTipos, generadoEn, timestampArchivo, usuarioGenerador, ambito } = reporteDataCache;
+      const { generadoEn, timestampArchivo, usuarioGenerador, ambito } = reporteDataCache;
+      const estructuraTipos = obtenerEstructuraTiposOrdenada(reporteDataCache.estructuraTipos);
       const filasExportar = obtenerFilasReporteFiltradas();
 
       const ahoraLocal = new Date();
