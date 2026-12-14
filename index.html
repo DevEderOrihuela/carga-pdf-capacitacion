@@ -2504,17 +2504,29 @@
       }
     }
 
+    function normalizarSinTildes(texto) {
+      return String(texto || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .trim()
+        .toUpperCase();
+    }
+
     function obtenerFilasReporteFiltradas() {
       if (!reporteDataCache) return [];
-      const textoSede = filtroReporteSede.value.trim().toUpperCase();
+      const textoSede = normalizarSinTildes(filtroReporteSede.value);
       const estadoFiltro = filtroReporteEstado.value;
 
-      return reporteDataCache.filas.filter(f => {
-        if (textoSede && !f.sede.includes(textoSede)) return false;
-        if (estadoFiltro === "CON_CARGA" && f.total === 0) return false;
-        if (estadoFiltro === "SIN_CARGA" && f.total > 0) return false;
-        return true;
-      });
+      return reporteDataCache.filas
+        .filter(f => {
+          if (textoSede && !normalizarSinTildes(f.sede).includes(textoSede)) return false;
+          if (estadoFiltro === "CON_CARGA" && f.total === 0) return false;
+          if (estadoFiltro === "SIN_CARGA" && f.total > 0) return false;
+          return true;
+        })
+        .sort((a, b) =>
+          normalizarSinTildes(a.sede).localeCompare(normalizarSinTildes(b.sede), "es", { numeric: true })
+        );
     }
 
     function renderizarTablaReporte() {
